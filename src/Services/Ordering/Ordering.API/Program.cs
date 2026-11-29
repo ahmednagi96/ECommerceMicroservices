@@ -21,6 +21,8 @@ using Wolverine.SqlServer;
 using JasperFx.Resources;
 using Ordering.Application.Orders.Queries;
 using Ordering.Infrastructure.Queries;
+using Wolverine.EntityFrameworkCore;
+using BuildingBlocks.Contracts.Catalog;
 
 LocalEnvLoader.LoadLocalDotEnv();   // ⭐ لو شغّلت المشروع على جهاز
 
@@ -71,12 +73,20 @@ builder.Host.UseWolverine(opts =>
     })
     .DeclareExchange("basket-checked-out", ex => ex.BindQueue("ordering.basket-checked-out"))
     .AutoProvision();
+
+    // NEW 11.2) Ordering now SENDS messages, so it needs the outbox too
+    opts.UseEntityFrameworkCoreTransactions();
+    opts.Policies.UseDurableOutboxOnAllSendingEndpoints();
     // NEW 1) Store incoming messages in Ordering's own database (schema "wolverine")
     opts.PersistMessagesWithSqlServer(connectionString, "wolverine");
 
     // NEW 2) Listen through the durable inbox
     opts.ListenToRabbitQueue("ordering.basket-checked-out")
         .UseDurableInbox();
+
+     // NEW 11.2) A command goes straight to Catalog's queue (no exchange)
+    opts.PublishMessage<ReserveStockCommand>()
+        .ToRabbitQueue("catalog.reserve-stock");    
 
     // 3) لو الخطأ "قاعدة بيزنس اتكسرت" ← الـ DLQ على طول، مفيش فايدة من المحاولة
     opts.OnException<DomainException>().MoveToErrorQueue();

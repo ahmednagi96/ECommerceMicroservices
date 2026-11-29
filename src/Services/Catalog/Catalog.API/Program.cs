@@ -61,6 +61,16 @@ builder.Host.UseWolverine(opts =>
     // 4) الرسالة دي تروح على الـ Exchange ده
     opts.PublishMessage<ProductPriceChangedIntegrationEvent>()
         .ToRabbitExchange("product-price-changed");
+
+    // NEW 11.2) Catalog owns this queue: only Catalog receives ReserveStock
+    opts.ListenToRabbitQueue("catalog.reserve-stock")
+        .UseDurableInbox();    
+
+    // NEW 11.2) The two replies go to their own exchanges
+    opts.PublishMessage<StockReservedIntegrationEvent>()
+        .ToRabbitExchange("stock-reserved");
+    opts.PublishMessage<StockReservationFailedIntegrationEvent>()
+        .ToRabbitExchange("stock-reservation-failed");         
 });
 // NEW 4) Create Wolverine's tables at startup
 builder.Services.AddResourceSetupOnStartup();    

@@ -267,9 +267,9 @@ services:
     container_name: rabbitmq
     env_file:
       - ./rabbitmq.env
-    #ports:
-    #  - "5672:5672"     # البورت اللي الخدمات بتكلمه (AMQP)
-    #  - "15672:15672"   # لوحة التحكم في المتصفح
+    ports:
+      - "5672:5672"     # البورت اللي الخدمات بتكلمه (AMQP)
+      - "15672:15672"   # لوحة التحكم في المتصفح
     volumes:
       - rabbitmq_data:/var/lib/rabbitmq   # الرسائل متضيعش لو الكونتينر اتقفل
     healthcheck:
