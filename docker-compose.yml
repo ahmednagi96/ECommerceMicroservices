@@ -149,8 +149,8 @@ services:
       DB_HOST: catalog-db
       RabbitMq__HostName: rabbitmq   # NEW
       ConnectionStrings__Redis: redis:6379 #NEW
-    #ports:
-    #  - "127.0.0.1:5299:8080"
+    ports:
+      - "127.0.0.1:5299:8080"
     depends_on:
       catalog-db:
         condition: service_healthy
