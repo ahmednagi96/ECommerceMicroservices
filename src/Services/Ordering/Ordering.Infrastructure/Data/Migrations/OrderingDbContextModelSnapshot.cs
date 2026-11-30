@@ -57,6 +57,22 @@ namespace Ordering.Infrastructure.Data.Migrations
                     b.ToTable("Orders", (string)null);
                 });
 
+            modelBuilder.Entity("Ordering.Infrastructure.Sagas.OrderSaga", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("StartedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("Version")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("OrderSagas", (string)null);
+                });
+
             modelBuilder.Entity("Ordering.Domain.Orders.Order", b =>
                 {
                     b.OwnsMany("Ordering.Domain.Orders.OrderItem", "Items", b1 =>

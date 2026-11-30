@@ -23,6 +23,7 @@ using Ordering.Application.Orders.Queries;
 using Ordering.Infrastructure.Queries;
 using Wolverine.EntityFrameworkCore;
 using BuildingBlocks.Contracts.Catalog;
+using Ordering.Infrastructure.Sagas;
 
 LocalEnvLoader.LoadLocalDotEnv();   // ⭐ لو شغّلت المشروع على جهاز
 
@@ -72,6 +73,13 @@ builder.Host.UseWolverine(opts =>
     .DeclareExchange("stock-reserved", ex => ex.BindQueue("ordering.stock-reserved"))
     .DeclareExchange("stock-reservation-failed", ex => ex.BindQueue("ordering.stock-reservation-failed"))
     .AutoProvision();
+     // NEW 11.5) Wolverine only scans Ordering.API by default.
+    // The saga lives in Ordering.Infrastructure → scan it too
+    opts.Discovery.IncludeAssembly(typeof(OrderSaga).Assembly);
+
+    // NEW 11.5) Messages to ourselves (the alarm) are stored in the DB,
+    // so a restart during the 2 minutes doesn't lose it
+    opts.Policies.UseDurableLocalQueues();
 
     // NEW 11.2) Ordering now SENDS messages, so it needs the outbox too
     opts.UseEntityFrameworkCoreTransactions();
