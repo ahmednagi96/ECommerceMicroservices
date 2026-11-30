@@ -44,11 +44,8 @@ var connectionString = builder.Configuration.GetConnectionString("DefaultConnect
 
 // register db context
 builder.Services.AddDbContext<OrderingDbContext>(
-options => options.UseSqlServer(connectionString, sql =>
-    sql.EnableRetryOnFailure(
-        maxRetryCount: 2,
-        maxRetryDelay: TimeSpan.FromSeconds(2),
-        errorNumbersToAdd: null)),    optionsLifetime: ServiceLifetime.Singleton);
+    options => options.UseSqlServer(connectionString),   // EnableRetryOnFailure removed
+    optionsLifetime: ServiceLifetime.Singleton);
 
 builder.Services.AddScoped<DomainEventDispatcher>();
 builder.Services.AddScoped<IDomainEventHandler<OrderConfirmedDomainEvent>, OrderConfirmedHandler>();
@@ -72,6 +69,8 @@ builder.Host.UseWolverine(opts =>
         f.Password = builder.Configuration["RabbitMq:Password"]!;
     })
     .DeclareExchange("basket-checked-out", ex => ex.BindQueue("ordering.basket-checked-out"))
+    .DeclareExchange("stock-reserved", ex => ex.BindQueue("ordering.stock-reserved"))
+    .DeclareExchange("stock-reservation-failed", ex => ex.BindQueue("ordering.stock-reservation-failed"))
     .AutoProvision();
 
     // NEW 11.2) Ordering now SENDS messages, so it needs the outbox too
@@ -83,6 +82,8 @@ builder.Host.UseWolverine(opts =>
     // NEW 2) Listen through the durable inbox
     opts.ListenToRabbitQueue("ordering.basket-checked-out")
         .UseDurableInbox();
+    opts.ListenToRabbitQueue("ordering.stock-reserved").UseDurableInbox();
+    opts.ListenToRabbitQueue("ordering.stock-reservation-failed").UseDurableInbox();    
 
      // NEW 11.2) A command goes straight to Catalog's queue (no exchange)
     opts.PublishMessage<ReserveStockCommand>()

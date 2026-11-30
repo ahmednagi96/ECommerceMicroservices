@@ -13,15 +13,6 @@ namespace Ordering.API.Controllers;
 [Produces("application/json")]
 public class OrdersController(IOrderRepository orderRepository, ILogger<OrdersController> logger,IOrderQueries OrderQueries) : ControllerBase
 {
-    [Authorize(Roles = AppRoles.Admin)]
-    // POST api/orders/{id}/confirm
-    [HttpPost("{id:guid}/confirm")]
-    [ProducesResponseType(StatusCodes.Status204NoContent)]
-    [ProducesResponseType(StatusCodes.Status403Forbidden)]
-    [ProducesResponseType(StatusCodes.Status404NotFound)]
-    [ProducesResponseType(StatusCodes.Status409Conflict)]
-    public Task<IActionResult> Confirm(Guid id, CancellationToken cancellationToken) =>
-        ExecuteAsync(id, order => order.Confirm(), cancellationToken);
 
     // POST api/orders/{id}/cancel
     [Authorize]
