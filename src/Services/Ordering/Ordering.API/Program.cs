@@ -96,6 +96,9 @@ builder.Host.UseWolverine(opts =>
      // NEW 11.2) A command goes straight to Catalog's queue (no exchange)
     opts.PublishMessage<ReserveStockCommand>()
         .ToRabbitQueue("catalog.reserve-stock");    
+        // NEW 11.6) Compensation: give the stock back
+    opts.PublishMessage<ReleaseStockCommand>()
+        .ToRabbitQueue("catalog.release-stock");    
 
     // 3) لو الخطأ "قاعدة بيزنس اتكسرت" ← الـ DLQ على طول، مفيش فايدة من المحاولة
     opts.OnException<DomainException>().MoveToErrorQueue();

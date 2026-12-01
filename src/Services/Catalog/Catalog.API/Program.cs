@@ -66,7 +66,10 @@ builder.Host.UseWolverine(opts =>
 
     // NEW 11.2) Catalog owns this queue: only Catalog receives ReserveStock
     opts.ListenToRabbitQueue("catalog.reserve-stock")
-        .UseDurableInbox();    
+        .UseDurableInbox();  
+    // NEW 11.6) Compensation commands get their own queue
+    opts.ListenToRabbitQueue("catalog.release-stock")
+        .UseDurableInbox();      
 
     // NEW 11.2) The two replies go to their own exchanges
     opts.PublishMessage<StockReservedIntegrationEvent>()

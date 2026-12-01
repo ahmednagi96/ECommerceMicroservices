@@ -20,24 +20,23 @@ public class OrderSaga : Saga
     // ───────── The saga exists: one reply arrived ─────────
 
     // ✅ Catalog reserved the stock
-    public async Task Handle(
+    public async Task<ReleaseStockCommand?> Handle(
         [SagaIdentityFrom(nameof(StockReservedIntegrationEvent.OrderId))] StockReservedIntegrationEvent e,
         OrderingDbContext db, ILogger<OrderSaga> logger, CancellationToken ct)
     {
         var order = await LoadOrderAsync(db, e.OrderId, ct);
+        MarkCompleted();
 
         if (order.Status == OrderStatus.Pending)
         {
             order.Confirm();
             logger.LogInformation("✅ Saga: order {OrderId} confirmed", e.OrderId);
-        }
-        else
-        {
-            // Customer cancelled while we were waiting → stock must go back (11.6)
-            logger.LogWarning("⚠️ Saga: order {OrderId} is {Status} but stock was reserved", e.OrderId, order.Status);
+            return null;   // nothing to send
         }
 
-        MarkCompleted();   // delete the saga row: we're done
+        // NEW 11.6) Customer cancelled while we were waiting → give the stock back
+        logger.LogWarning("↩️ Saga: order {OrderId} is {Status}, releasing its stock", e.OrderId, order.Status);
+        return new ReleaseStockCommand(e.OrderId);
     }
 
     // ❌ Catalog could not reserve
@@ -66,10 +65,25 @@ public class OrderSaga : Saga
 
     // ───────── The saga is gone: a message arrived too late ─────────
 
-    public static void NotFound(
+       // "Reserved" arrived and the saga is already gone
+    public static async Task NotFound(
         [SagaIdentityFrom(nameof(StockReservedIntegrationEvent.OrderId))] StockReservedIntegrationEvent e,
-        ILogger<OrderSaga> logger)
-        => logger.LogWarning("⚠️ Late StockReserved for order {OrderId}: stock must be released (11.6)", e.OrderId);
+        OrderingDbContext db, IMessageBus bus, ILogger<OrderSaga> logger, CancellationToken ct)
+    {
+        var order = await db.Orders.AsNoTracking()
+            .FirstOrDefaultAsync(o => o.Id == new OrderId(e.OrderId), ct);
+
+        // Only a CANCELLED order holds stock it shouldn't (the trap: Confirmed = duplicate reply)
+        if (order?.Status == OrderStatus.Cancelled)
+        {
+            await bus.SendAsync(new ReleaseStockCommand(e.OrderId));
+            logger.LogWarning("↩️ Late StockReserved for cancelled order {OrderId}: releasing", e.OrderId);
+            return;
+        }
+
+        logger.LogInformation("🔁 Late StockReserved for order {OrderId} ({Status}): ignored",
+            e.OrderId, order?.Status);
+    }
 
     public static void NotFound(
         [SagaIdentityFrom(nameof(StockReservationFailedIntegrationEvent.OrderId))] StockReservationFailedIntegrationEvent e,

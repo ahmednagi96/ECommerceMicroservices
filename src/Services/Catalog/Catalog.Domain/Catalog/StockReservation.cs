@@ -1,3 +1,5 @@
+using Catalog.Domain.Exceptions;
+
 namespace Catalog.Domain.Catalog;
 
 public enum StockReservationStatus
@@ -36,6 +38,13 @@ public class StockReservation
         return reservation;
     }
 
+    public void MarkReleased()
+    {
+        if (Status != StockReservationStatus.Reserved)
+            throw new DomainException("Only a reserved reservation can be released.");
+
+        Status = StockReservationStatus.Released;
+    }
     private static StockReservation New(Guid orderId, StockReservationStatus status) => new()
     {
         Id = Guid.NewGuid(),
