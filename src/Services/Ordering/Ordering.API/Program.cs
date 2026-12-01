@@ -21,6 +21,9 @@ using Wolverine.SqlServer;
 using JasperFx.Resources;
 using Ordering.Application.Orders.Queries;
 using Ordering.Infrastructure.Queries;
+using Wolverine.EntityFrameworkCore;
+using BuildingBlocks.Contracts.Catalog;
+using Ordering.Infrastructure.Sagas;
 
 LocalEnvLoader.LoadLocalDotEnv();   // ⭐ لو شغّلت المشروع على جهاز
 
@@ -42,11 +45,8 @@ var connectionString = builder.Configuration.GetConnectionString("DefaultConnect
 
 // register db context
 builder.Services.AddDbContext<OrderingDbContext>(
-options => options.UseSqlServer(connectionString, sql =>
-    sql.EnableRetryOnFailure(
-        maxRetryCount: 2,
-        maxRetryDelay: TimeSpan.FromSeconds(2),
-        errorNumbersToAdd: null)),    optionsLifetime: ServiceLifetime.Singleton);
+    options => options.UseSqlServer(connectionString),   // EnableRetryOnFailure removed
+    optionsLifetime: ServiceLifetime.Singleton);
 
 builder.Services.AddScoped<DomainEventDispatcher>();
 builder.Services.AddScoped<IDomainEventHandler<OrderConfirmedDomainEvent>, OrderConfirmedHandler>();
@@ -70,13 +70,35 @@ builder.Host.UseWolverine(opts =>
         f.Password = builder.Configuration["RabbitMq:Password"]!;
     })
     .DeclareExchange("basket-checked-out", ex => ex.BindQueue("ordering.basket-checked-out"))
+    .DeclareExchange("stock-reserved", ex => ex.BindQueue("ordering.stock-reserved"))
+    .DeclareExchange("stock-reservation-failed", ex => ex.BindQueue("ordering.stock-reservation-failed"))
     .AutoProvision();
+     // NEW 11.5) Wolverine only scans Ordering.API by default.
+    // The saga lives in Ordering.Infrastructure → scan it too
+    opts.Discovery.IncludeAssembly(typeof(OrderSaga).Assembly);
+
+    // NEW 11.5) Messages to ourselves (the alarm) are stored in the DB,
+    // so a restart during the 2 minutes doesn't lose it
+    opts.Policies.UseDurableLocalQueues();
+
+    // NEW 11.2) Ordering now SENDS messages, so it needs the outbox too
+    opts.UseEntityFrameworkCoreTransactions();
+    opts.Policies.UseDurableOutboxOnAllSendingEndpoints();
     // NEW 1) Store incoming messages in Ordering's own database (schema "wolverine")
     opts.PersistMessagesWithSqlServer(connectionString, "wolverine");
 
     // NEW 2) Listen through the durable inbox
     opts.ListenToRabbitQueue("ordering.basket-checked-out")
         .UseDurableInbox();
+    opts.ListenToRabbitQueue("ordering.stock-reserved").UseDurableInbox();
+    opts.ListenToRabbitQueue("ordering.stock-reservation-failed").UseDurableInbox();    
+
+     // NEW 11.2) A command goes straight to Catalog's queue (no exchange)
+    opts.PublishMessage<ReserveStockCommand>()
+        .ToRabbitQueue("catalog.reserve-stock");    
+        // NEW 11.6) Compensation: give the stock back
+    opts.PublishMessage<ReleaseStockCommand>()
+        .ToRabbitQueue("catalog.release-stock");    
 
     // 3) لو الخطأ "قاعدة بيزنس اتكسرت" ← الـ DLQ على طول، مفيش فايدة من المحاولة
     opts.OnException<DomainException>().MoveToErrorQueue();

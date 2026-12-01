@@ -5,6 +5,9 @@ using Ordering.Domain.Exceptions;
 using Ordering.Domain.Orders;
 using Ordering.Domain.ValueObjects;
 using BuildingBlocks.Authentication;
+using Ordering.Infrastructure.Data;
+using Wolverine.EntityFrameworkCore;
+using BuildingBlocks.Contracts.Catalog;
 
 namespace Ordering.API.Controllers;
 
@@ -13,15 +16,6 @@ namespace Ordering.API.Controllers;
 [Produces("application/json")]
 public class OrdersController(IOrderRepository orderRepository, ILogger<OrdersController> logger,IOrderQueries OrderQueries) : ControllerBase
 {
-    [Authorize(Roles = AppRoles.Admin)]
-    // POST api/orders/{id}/confirm
-    [HttpPost("{id:guid}/confirm")]
-    [ProducesResponseType(StatusCodes.Status204NoContent)]
-    [ProducesResponseType(StatusCodes.Status403Forbidden)]
-    [ProducesResponseType(StatusCodes.Status404NotFound)]
-    [ProducesResponseType(StatusCodes.Status409Conflict)]
-    public Task<IActionResult> Confirm(Guid id, CancellationToken cancellationToken) =>
-        ExecuteAsync(id, order => order.Confirm(), cancellationToken);
 
     // POST api/orders/{id}/cancel
     [Authorize]
@@ -29,26 +23,25 @@ public class OrdersController(IOrderRepository orderRepository, ILogger<OrdersCo
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]
-    public Task<IActionResult> Cancel(Guid id, CancellationToken cancellationToken) =>
-        ExecuteAsync(id, order => order.Cancel(), cancellationToken, ownerOrAdmin: true);
-
-    // نفس الخطوات لكل أمر: هات الأوردر ← نفّذ قاعدة الدومين ← احفظ (والحفظ بيوزّع الأحداث 📢)
-    private async Task<IActionResult> ExecuteAsync(Guid id, Action<Order> action, CancellationToken cancellationToken,bool ownerOrAdmin = false)
+    public async Task<IActionResult> Cancel(
+        Guid id, [FromServices] IDbContextOutbox<OrderingDbContext> outbox, CancellationToken cancellationToken)
     {
         var order = await orderRepository.GetByIdAsync(new OrderId(id), cancellationToken);
-        if (order is null  || (ownerOrAdmin && !CanAccess(order)))
+        if (order is null || !CanAccess(order))
             return Problem(
                 statusCode: StatusCodes.Status404NotFound,
                 title: "Order not found",
                 detail: $"Order '{id}' was not found.");
 
+        // Confirmed = the saga finished WITH a reservation → the stock is ours
+        var stockWasReserved = order.Status == OrderStatus.Confirmed;
+
         try
         {
-            action(order); // القواعد جوه الـ Order
+            order.Cancel();
         }
         catch (DomainException ex)
         {
-            // خرق لقاعدة بيزنس (مثلاً تأكيد أوردر ملغي) ← 409 مش 500
             logger.LogWarning("Domain rule violated on order {OrderId}: {Reason}", id, ex.Message);
             return Problem(
                 statusCode: StatusCodes.Status409Conflict,
@@ -56,7 +49,12 @@ public class OrdersController(IOrderRepository orderRepository, ILogger<OrdersCo
                 detail: ex.Message);
         }
 
-        await orderRepository.SaveChangesAsync(cancellationToken);
+        // NEW 11.6) Give the stock back (queued in memory, not sent yet)
+        if (stockWasReserved)
+            await outbox.PublishAsync(new ReleaseStockCommand(order.Id.Value));
+
+        // ONE transaction: cancelled order + outbox row, THEN send to RabbitMQ
+        await outbox.SaveChangesAndFlushMessagesAsync(cancellationToken);
         return NoContent();
     }
     private bool CanAccess(Order order) =>

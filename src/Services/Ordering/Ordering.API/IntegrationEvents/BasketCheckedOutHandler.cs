@@ -1,42 +1,51 @@
 using BuildingBlocks.Contracts.Basket;
+using BuildingBlocks.Contracts.Catalog;
+using Microsoft.EntityFrameworkCore;
 using Ordering.Domain.Orders;
 using Ordering.Domain.ValueObjects;
-using Microsoft.Data.SqlClient;
-using Microsoft.EntityFrameworkCore;
+using Ordering.Infrastructure.Data;
+using Ordering.Infrastructure.Sagas;
+using Wolverine;
+using Wolverine.Attributes;
+
 namespace Ordering.API.IntegrationEvents;
 
-public sealed class BasketCheckedOutHandler(
-    IOrderRepository orderRepository,
-    ILogger<BasketCheckedOutHandler> logger)
-   // : IIntegrationEventHandler<BasketCheckedOutIntegrationEvent>
+public sealed class BasketCheckedOutHandler(ILogger<BasketCheckedOutHandler> logger)
 {
-//    public async Task HandleAsync(BasketCheckedOutIntegrationEvent e, CancellationToken ct)
-      public async Task Handle(BasketCheckedOutIntegrationEvent e, CancellationToken ct)
-
+    [Transactional]
+    public async Task<OutgoingMessages> Handle(
+        BasketCheckedOutIntegrationEvent e, OrderingDbContext db, CancellationToken ct)
     {
-        // 1) العقد ← الدومين بتاعنا
+        var messages = new OutgoingMessages();
+
+        // 1) Same checkout again? No order, no saga, nothing to send
+        if (await db.Orders.AnyAsync(o => o.CheckoutId == e.Id, ct))
+        {
+            logger.LogWarning("🔁 Duplicate checkout {CheckoutId} ignored", e.Id);
+            return messages;   // empty bag
+        }
+
+        // 2) Contract → our domain (same as before)
         var address = Address.Create(
             e.ShippingAddress.Street, e.ShippingAddress.City,
             e.ShippingAddress.Country, e.ShippingAddress.ZipCode);
 
         var order = Order.Create(e.BuyerId, address, e.Currency, checkoutId: e.Id);
-
         foreach (var item in e.Items)
             order.AddItem(item.ProductId, item.ProductName, Money.Of(item.UnitPrice, e.Currency), item.Quantity);
 
-        // 2) احفظ
-        orderRepository.Add(order);
-        try
-            {
-                await orderRepository.SaveChangesAsync(ct);
-            }
-        catch (DbUpdateException ex) when (ex.InnerException is SqlException { Number: 2601 or 2627 })
-            {
-                // Same checkout already created an order: this is a duplicate message
-                logger.LogWarning("Duplicate checkout {CheckoutId} ignored", e.Id);
-                return;
-            }
+        db.Orders.Add(order);
 
-        logger.LogInformation("📦 Order {OrderId} created from checkout {CheckoutId}", order.Id, e.Id);
+        // 3) NEW 11.5) Start the saga: just a row, saved WITH the order
+        db.Add(new OrderSaga { Id = order.Id.Value, StartedAt = DateTime.UtcNow });
+
+        // 4) The command to Catalog + the alarm to ourselves
+        messages.Add(new ReserveStockCommand(
+            order.Id.Value,
+            order.Items.Select(i => new StockItem(i.ProductId, i.Quantity)).ToList()));
+        messages.Add(new ReserveStockTimeout(order.Id.Value));   // ⏰ rings in 2 minutes
+
+        logger.LogInformation("📦 Order {OrderId} created, saga started", order.Id);
+        return messages;
     }
 }
