@@ -11,4 +11,18 @@
 
   </ItemGroup>
 
+<ItemGroup>
+  <PackageReference Include="Grpc.Net.ClientFactory" />
+  <PackageReference Include="Google.Protobuf" />
+  <PackageReference Include="Grpc.Tools">
+    <PrivateAssets>all</PrivateAssets>
+    <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+  </PackageReference>
+</ItemGroup>
+
+<ItemGroup>
+  <Protobuf Include="..\..\Catalog\Catalog.API\Protos\catalog.proto"
+            GrpcServices="Client"
+            Link="Protos\catalog.proto" />
+</ItemGroup>
 </Project>
