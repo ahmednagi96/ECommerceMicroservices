@@ -6,5 +6,5 @@ public sealed class CatalogClientOptions
     public const string SectionName = "CatalogClient";
 
     [Required, Url]
-    public string BaseUrl { get; init; } = string.Empty;
+    public string GrpcAddress { get; init; } = string.Empty;
 }

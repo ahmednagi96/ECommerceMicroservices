@@ -16,6 +16,7 @@ using JasperFx.Resources;
 using Wolverine.ErrorHandling;
 using Basket.Domain.Exceptions;
 using BuildingBlocks.Authentication;
+using Catalog.Grpc;
 
 
 LocalEnvLoader.LoadLocalDotEnv();   // ⭐ لو شغّلت المشروع على جهازك، حط سطر CatalogClient__BaseUrl في ملف .env
@@ -27,13 +28,13 @@ builder.Services.AddOptions<CatalogClientOptions>()
     .ValidateDataAnnotations()                           // افحص الـ [Required] و [Url]
     .ValidateOnStart();                                  // ⭐ افحص وقت التشغيل، مش وقت أول طلب
 
-// عنوان المعرض يأتي من CatalogClient__BaseUrl (في ملف .env أو docker-compose)
-builder.Services.AddHttpClient<ICatalogService, CatalogService>((sp, client) =>
+builder.Services.AddGrpcClient<ProductCatalog.ProductCatalogClient>((sp, o) =>
 {
     var options = sp.GetRequiredService<IOptions<CatalogClientOptions>>().Value;
-    client.BaseAddress = new Uri(options.BaseUrl);
-})
-.AddStandardResilienceHandler();
+    o.Address = new Uri(options.GrpcAddress);
+});
+
+builder.Services.AddScoped<ICatalogService, CatalogService>();
 
 // Add services to the container.
 

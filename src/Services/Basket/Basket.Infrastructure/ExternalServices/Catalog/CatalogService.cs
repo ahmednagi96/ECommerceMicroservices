@@ -1,39 +1,39 @@
-using System.Net;
-using System.Net.Http.Json;
 using Basket.Domain.Contracts;
+using Catalog.Grpc;
+using Grpc.Core;
 
 namespace Basket.Infrastructure.ExternalServices.Catalog;
 
-public class CatalogService(HttpClient httpClient) : ICatalogService
+public sealed class CatalogService(ProductCatalog.ProductCatalogClient client) : ICatalogService
 {
-    public async Task<CatalogProductDto?> GetProductByIdAsync(Guid productId, CancellationToken cancellationToken = default)
+    public async Task<CatalogProductDto?> GetProductByIdAsync(
+        Guid productId, CancellationToken cancellationToken = default)
     {
-        // إرسال طلب قراءة إلى نقطة النهاية في خدمة المعرض
-        var response = await httpClient.GetAsync($"/api/products/{productId}", cancellationToken);
+        try
+        {
+            var reply = await client.GetProductAsync(
+                new GetProductRequest { ProductId = productId.ToString() },
+                cancellationToken: cancellationToken);
 
-        // إذا كان المنتج غير موجود في المعرض (404)، نرجع قيمة فارغة بهدوء
-        if (response.StatusCode == HttpStatusCode.NotFound)
+            return ToDto(reply);
+        }
+        catch (RpcException ex) when (ex.StatusCode == StatusCode.NotFound)
         {
             return null;
         }
-
-        // التأكد من نجاح الاتصال (يرمي خطأ واضحاً لو كان خادم المعرض متوقفاً)
-        response.EnsureSuccessStatusCode();
-
-        // تحويل رد الجيسون مباشرة إلى كائن سي شارب
-        return await response.Content.ReadFromJsonAsync<CatalogProductDto>(cancellationToken: cancellationToken);
     }
 
     public async Task<IReadOnlyList<CatalogProductDto>> GetPricesAsync(
-    IReadOnlyCollection<Guid> productIds, CancellationToken cancellationToken = default)
-        {
-            // ids=a&ids=b&ids=c
-            var query = string.Join("&", productIds.Select(id => $"ids={id}"));
+        IReadOnlyCollection<Guid> productIds, CancellationToken cancellationToken = default)
+    {
+        var request = new GetPricesRequest();
+        request.ProductIds.AddRange(productIds.Select(id => id.ToString()));
 
-            var response = await httpClient.GetAsync($"/api/products/prices?{query}", cancellationToken);
-            response.EnsureSuccessStatusCode();   // Catalog down or error → exception
+        var reply = await client.GetPricesAsync(request, cancellationToken: cancellationToken);
 
-            return await response.Content.ReadFromJsonAsync<List<CatalogProductDto>>(cancellationToken: cancellationToken)
-                ?? [];
-        }
+        return reply.Products.Select(ToDto).ToList();
+    }
+
+    private static CatalogProductDto ToDto(ProductReply p) =>
+        new(Guid.Parse(p.Id), p.Name, p.Price, p.PriceVersion);
 }

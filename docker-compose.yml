@@ -202,7 +202,8 @@ services:
       DLL_NAME: Basket.API.dll
       DB_HOST: basket-db
       RabbitMq__HostName: rabbitmq   # اسم خدمة RabbitMQ على شبكة Docker (localhost هنا = الحاوية نفسها)
-
+      # NEW 12.4) Catalog's gRPC door (internal only)
+      CatalogClient__GrpcAddress: http://catalog-api:8081
     ports:
       - "127.0.0.1:5260:8080"
     depends_on:
