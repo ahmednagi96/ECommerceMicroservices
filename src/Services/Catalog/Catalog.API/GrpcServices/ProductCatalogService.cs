@@ -25,7 +25,7 @@ public sealed class ProductCatalogService(
             Id = product.Id.ToString(),
             Name = product.Name,
             Price = product.Price,
-            PriceVersion = product.PriceVersion
+            // PriceVersion = product.PriceVersion
         };
     }
 
@@ -50,7 +50,7 @@ public sealed class ProductCatalogService(
             Id = p.Id.ToString(),
             Name = p.Name,
             Price = p.Price,
-            PriceVersion = p.PriceVersion
+            PriceVersion = p.PriceVersion,
         }));
 
         return reply;

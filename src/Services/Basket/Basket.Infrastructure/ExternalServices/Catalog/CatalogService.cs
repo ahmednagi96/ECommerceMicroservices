@@ -1,10 +1,13 @@
 using Basket.Domain.Contracts;
 using Catalog.Grpc;
 using Grpc.Core;
+using Microsoft.Extensions.Options;
 
 namespace Basket.Infrastructure.ExternalServices.Catalog;
 
-public sealed class CatalogService(ProductCatalog.ProductCatalogClient client) : ICatalogService
+public sealed class CatalogService(
+    ProductCatalog.ProductCatalogClient client,
+    IOptions<CatalogClientOptions> options) : ICatalogService
 {
     public async Task<CatalogProductDto?> GetProductByIdAsync(
         Guid productId, CancellationToken cancellationToken = default)
@@ -13,6 +16,7 @@ public sealed class CatalogService(ProductCatalog.ProductCatalogClient client) :
         {
             var reply = await client.GetProductAsync(
                 new GetProductRequest { ProductId = productId.ToString() },
+                deadline: NewDeadline(),
                 cancellationToken: cancellationToken);
 
             return ToDto(reply);
@@ -29,10 +33,16 @@ public sealed class CatalogService(ProductCatalog.ProductCatalogClient client) :
         var request = new GetPricesRequest();
         request.ProductIds.AddRange(productIds.Select(id => id.ToString()));
 
-        var reply = await client.GetPricesAsync(request, cancellationToken: cancellationToken);
+        var reply = await client.GetPricesAsync(
+            request,
+            deadline: NewDeadline(),
+            cancellationToken: cancellationToken);
 
         return reply.Products.Select(ToDto).ToList();
     }
+
+    private DateTime NewDeadline() =>
+        DateTime.UtcNow.AddSeconds(options.Value.DeadlineSeconds);
 
     private static CatalogProductDto ToDto(ProductReply p) =>
         new(Guid.Parse(p.Id), p.Name, p.Price, p.PriceVersion);

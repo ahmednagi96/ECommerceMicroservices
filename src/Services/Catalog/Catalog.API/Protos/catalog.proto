@@ -22,10 +22,14 @@ message GetPricesReply {
 }
 
 message ProductReply {
+  //reserved 4;
+  //reserved "price_version";
+
   string id = 1;
   string name = 2;
   DecimalValue price = 3;
   int64 price_version = 4;
+
 }
 
 message DecimalValue {
