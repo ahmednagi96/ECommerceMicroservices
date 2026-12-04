@@ -99,11 +99,7 @@ public class ProductsController(
                 return Problem(statusCode: StatusCodes.Status400BadRequest,
                             title: "ids must contain between 1 and 100 items.");
 
-            var prices = await dbContext.Products
-                .AsNoTracking()
-                .Where(p => ids.Contains(p.Id))
-                .Select(p => new ProductResponse(p.Id, p.Name, p.Price, p.PriceVersion))
-                .ToListAsync(cancellationToken);
+            var prices = await catalogQueries.GetPricesByIdsAsync(ids, cancellationToken);
 
             return Ok(prices);
         }

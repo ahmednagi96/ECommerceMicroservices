@@ -10,4 +10,7 @@ public interface ICatalogQueries
     // Returns only the products that exist (missing ids are skipped)
     Task<IReadOnlyList<ProductSummaryResponse>> GetProductsSummaryByIdAsync(Guid[] ids, CancellationToken ct);
 
+    // Current price + version for each id (missing ids are skipped)
+    Task<IReadOnlyList<ProductResponse>> GetPricesByIdsAsync(Guid[] ids, CancellationToken ct);
+
 }

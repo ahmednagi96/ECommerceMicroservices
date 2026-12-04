@@ -1,14 +1,11 @@
 using Catalog.Application.Queries;
 using Catalog.Grpc;
-using Catalog.Infrastructure.Data;
 using Grpc.Core;
-using Microsoft.EntityFrameworkCore;
 
 namespace Catalog.API.GrpcServices;
 
 public sealed class ProductCatalogService(
-    ICatalogQueries catalogQueries,
-    CatalogDbContext dbContext) : ProductCatalog.ProductCatalogBase
+    ICatalogQueries catalogQueries) : ProductCatalog.ProductCatalogBase
 {
     public override async Task<ProductReply> GetProduct(
         GetProductRequest request, ServerCallContext context)
@@ -25,7 +22,7 @@ public sealed class ProductCatalogService(
             Id = product.Id.ToString(),
             Name = product.Name,
             Price = product.Price,
-            // PriceVersion = product.PriceVersion
+            PriceVersion = product.PriceVersion
         };
     }
 
@@ -38,11 +35,7 @@ public sealed class ProductCatalogService(
 
         var ids = request.ProductIds.Select(ParseId).ToArray();
 
-        var products = await dbContext.Products
-            .AsNoTracking()
-            .Where(p => ids.Contains(p.Id))
-            .Select(p => new { p.Id, p.Name, p.Price, p.PriceVersion })
-            .ToListAsync(context.CancellationToken);
+        var products = await catalogQueries.GetPricesByIdsAsync(ids, context.CancellationToken);
 
         var reply = new GetPricesReply();
         reply.Products.AddRange(products.Select(p => new ProductReply

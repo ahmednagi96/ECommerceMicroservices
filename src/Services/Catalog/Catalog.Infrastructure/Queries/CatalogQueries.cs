@@ -31,4 +31,14 @@ public sealed class CatalogQueries(CatalogDbContext dbContext, HybridCache cache
             .Select(p => new ProductSummaryResponse(p.Id, p.Name, p.ImageUrl, p.Price, p.Stock > 0))
             .ToListAsync(ct);
     }
+
+    public async Task<IReadOnlyList<ProductResponse>> GetPricesByIdsAsync(Guid[] ids, CancellationToken ct)
+    {
+        // No cache on purpose: prices must be fresh (used by Basket/Ordering)
+        return await dbContext.Products
+            .AsNoTracking()
+            .Where(p => ids.Contains(p.Id))
+            .Select(p => new ProductResponse(p.Id, p.Name, p.Price, p.PriceVersion))
+            .ToListAsync(ct);
+    }
 }
