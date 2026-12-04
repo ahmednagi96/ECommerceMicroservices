@@ -16,6 +16,9 @@ using JasperFx.Resources;
 using Wolverine.ErrorHandling;
 using Basket.Domain.Exceptions;
 using BuildingBlocks.Authentication;
+using Catalog.Grpc;
+using Grpc.Net.Client.Configuration;
+using Grpc.Core;
 
 
 LocalEnvLoader.LoadLocalDotEnv();   // ⭐ لو شغّلت المشروع على جهازك، حط سطر CatalogClient__BaseUrl في ملف .env
@@ -27,13 +30,27 @@ builder.Services.AddOptions<CatalogClientOptions>()
     .ValidateDataAnnotations()                           // افحص الـ [Required] و [Url]
     .ValidateOnStart();                                  // ⭐ افحص وقت التشغيل، مش وقت أول طلب
 
-// عنوان المعرض يأتي من CatalogClient__BaseUrl (في ملف .env أو docker-compose)
-builder.Services.AddHttpClient<ICatalogService, CatalogService>((sp, client) =>
+var catalogRetry = new MethodConfig
+{
+    Names = { MethodName.Default },
+    RetryPolicy = new RetryPolicy
+    {
+        MaxAttempts = 3,
+        InitialBackoff = TimeSpan.FromMilliseconds(200),
+        MaxBackoff = TimeSpan.FromSeconds(1),
+        BackoffMultiplier = 2,
+        RetryableStatusCodes = { StatusCode.Unavailable }
+    }
+};
+
+builder.Services.AddGrpcClient<ProductCatalog.ProductCatalogClient>((sp, o) =>
 {
     var options = sp.GetRequiredService<IOptions<CatalogClientOptions>>().Value;
-    client.BaseAddress = new Uri(options.BaseUrl);
+    o.Address = new Uri(options.GrpcAddress);
 })
-.AddStandardResilienceHandler();
+.ConfigureChannel(channel =>
+    channel.ServiceConfig = new ServiceConfig { MethodConfigs = { catalogRetry } });
+builder.Services.AddScoped<ICatalogService, CatalogService>();
 
 // Add services to the container.
 

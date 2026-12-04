@@ -14,6 +14,7 @@ using Microsoft.Extensions.Caching.Hybrid;
 using BuildingBlocks.Authentication;
 using Wolverine.ErrorHandling;
 using Catalog.Domain.Exceptions;
+using Catalog.API.GrpcServices;
 
 LocalEnvLoader.LoadLocalDotEnv();   // ⭐ لو شغّلت المشروع على جهازك، حط سطر ConnectionStrings__DefaultConnection في ملف .env
 var builder = WebApplication.CreateBuilder(args);
@@ -23,6 +24,7 @@ builder.AddServiceDefaults<CatalogDbContext>("Catalog");   // ⭐ بدل كل ك
 // Add services to the container.
 
 builder.Services.AddControllers();
+builder.Services.AddGrpc();
 // Learn more about configuring Swagger/OpenAPI at https://aka.ms/aspnetcore/swashbuckle
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
@@ -134,4 +136,5 @@ app.UseHttpsRedirection();
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();
+app.MapGrpcService<ProductCatalogService>();
 app.Run();

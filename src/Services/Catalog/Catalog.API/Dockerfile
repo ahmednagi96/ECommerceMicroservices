@@ -31,6 +31,7 @@ RUN dotnet publish "Catalog.API.csproj" -c Release -o /app/publish /p:UseAppHost
 FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS final
 WORKDIR /app
 EXPOSE 8080
+EXPOSE 8081
 
 # ✅ جديد: نثبت curl عشان الـ healthcheck في docker-compose يقدر يفحص /health/ready
 RUN apt-get update \
