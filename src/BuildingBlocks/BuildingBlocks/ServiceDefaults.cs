@@ -44,6 +44,7 @@ public static class ServiceDefaults
                 .AddHttpClientInstrumentation()
                 .AddSqlClientInstrumentation(o =>
                     o.Filter = _ => Activity.Current is not null)   // drop SQL with no parent (Wolverine polling)
+                .AddSource("Wolverine")   // 13.3: send / receive / handle spans
                 .AddOtlpExporter());    
 
         return builder;
