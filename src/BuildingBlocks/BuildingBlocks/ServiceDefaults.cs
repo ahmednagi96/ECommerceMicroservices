@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using BuildingBlocks.ErrorHandling;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
@@ -5,6 +6,8 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Logging;
+using OpenTelemetry.Resources;
+using OpenTelemetry.Trace;
 using Serilog;
 
 namespace BuildingBlocks;
@@ -31,6 +34,17 @@ public static class ServiceDefaults
         builder.Services.AddHealthChecks()
             .AddCheck("self", () => HealthCheckResult.Healthy(), tags: ["live"])
             .AddDbContextCheck<TDbContext>(tags: ["ready"]);
+
+                // 13.2: traces (Spans) -> OTLP -> Aspire Dashboard
+        builder.Services.AddOpenTelemetry()
+            .ConfigureResource(r => r.AddService(serviceName))
+            .WithTracing(tracing => tracing
+                .AddAspNetCoreInstrumentation(o =>
+                    o.Filter = ctx => !ctx.Request.Path.StartsWithSegments("/health"))
+                .AddHttpClientInstrumentation()
+                .AddSqlClientInstrumentation(o =>
+                    o.Filter = _ => Activity.Current is not null)   // drop SQL with no parent (Wolverine polling)
+                .AddOtlpExporter());    
 
         return builder;
     }

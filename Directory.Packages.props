@@ -6,6 +6,8 @@
     <!-- One variable per framework-bound family: upgrade = edit one line -->
     <EfCoreVersion>10.0.14</EfCoreVersion>
     <AspNetCoreVersion>10.0.14</AspNetCoreVersion>
+    <OpenTelemetryVersion>1.21.0</OpenTelemetryVersion>
+
   </PropertyGroup>
   <ItemGroup Label="Framework-bound">
     <PackageVersion Include="Microsoft.EntityFrameworkCore" Version="$(EfCoreVersion)" />
@@ -38,4 +40,12 @@
     <PackageVersion Include="Yarp.ReverseProxy" Version="2.3.0" />
     <PackageVersion Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.15" />
   </ItemGroup>
+
+    <ItemGroup Label="Observability">
+    <PackageVersion Include="OpenTelemetry.Extensions.Hosting" Version="$(OpenTelemetryVersion)" />
+    <PackageVersion Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" Version="$(OpenTelemetryVersion)" />
+    <PackageVersion Include="OpenTelemetry.Instrumentation.AspNetCore" Version="$(OpenTelemetryVersion)" />
+    <PackageVersion Include="OpenTelemetry.Instrumentation.Http" Version="$(OpenTelemetryVersion)" />
+    <PackageVersion Include="OpenTelemetry.Instrumentation.SqlClient" Version="1.21.0" />
+  </ItemGroup>  
 </Project>
