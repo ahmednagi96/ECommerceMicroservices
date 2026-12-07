@@ -63,7 +63,8 @@ public static class ServiceDefaults
                 .AddAspNetCoreInstrumentation()   // http.server.request.duration
                 .AddHttpClientInstrumentation()   // http.client.request.duration (gRPC to Catalog too)
                 .AddMeter("System.Runtime")       // .NET built-in: memory, GC, CPU, thread pool
-                .AddMeter("Wolverine*")           // messages sent / handled / failed / dead-lettered
+                .AddMeter("Wolverine*")   
+                .AddMeter("ECommerce.*")          // 13.4: our own business meters        // messages sent / handled / failed / dead-lettered
                 .AddOtlpExporter());   
 
         return builder;

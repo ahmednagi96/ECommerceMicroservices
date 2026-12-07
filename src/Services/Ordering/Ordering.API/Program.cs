@@ -53,6 +53,7 @@ builder.Services.AddScoped<IDomainEventHandler<OrderConfirmedDomainEvent>, Order
 builder.Services.AddScoped<IDomainEventHandler<OrderCancelledDomainEvent>, OrderCancelledHandler>();    
 builder.Services.AddScoped<IOrderRepository, OrderRepository>();
 builder.Services.AddScoped<IOrderQueries, OrderQueries>();
+builder.Services.AddSingleton<OrderingMetrics>();
 
 //builder.Services.AddRabbitMqEventBus();
 //builder.Services.AddEventHandler<BasketCheckedOutIntegrationEvent, BasketCheckedOutHandler>("ordering");
