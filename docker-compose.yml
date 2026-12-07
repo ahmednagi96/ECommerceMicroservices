@@ -119,6 +119,7 @@ x-api-env: &api-env
   Auth__MetadataAddress: http://keycloak:8080/realms/ecommerce/.well-known/openid-configuration
   Auth__RequireHttpsMetadata: "false"
   OTEL_EXPORTER_OTLP_ENDPOINT: http://aspire-dashboard:18889   # 13.2 
+  OTEL_METRIC_EXPORT_INTERVAL: "5000"   # 13.4: send metrics every 5s (default is 60s)
 
 services:
   catalog-db:

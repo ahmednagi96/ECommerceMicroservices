@@ -6,6 +6,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Logging;
+using OpenTelemetry.Metrics;
 using OpenTelemetry.Resources;
 using OpenTelemetry.Trace;
 using Serilog;
@@ -35,6 +36,8 @@ public static class ServiceDefaults
                 // the sink's own export calls must not become Spans
                 o.OnBeginSuppressInstrumentation = OpenTelemetry.SuppressInstrumentationScope.Begin;
             }));
+         
+            
 
         // 4.3: شكل الأخطاء
         builder.Services.AddProblemDetails();
@@ -55,7 +58,13 @@ public static class ServiceDefaults
                 .AddSqlClientInstrumentation(o =>
                     o.Filter = _ => Activity.Current is not null)   // drop SQL with no parent (Wolverine polling)
                 .AddSource("Wolverine")   // 13.3: send / receive / handle spans
-                .AddOtlpExporter());    
+                .AddOtlpExporter())
+            .WithMetrics(metrics => metrics
+                .AddAspNetCoreInstrumentation()   // http.server.request.duration
+                .AddHttpClientInstrumentation()   // http.client.request.duration (gRPC to Catalog too)
+                .AddMeter("System.Runtime")       // .NET built-in: memory, GC, CPU, thread pool
+                .AddMeter("Wolverine*")           // messages sent / handled / failed / dead-lettered
+                .AddOtlpExporter());   
 
         return builder;
     }
