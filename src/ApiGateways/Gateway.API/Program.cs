@@ -1,5 +1,6 @@
 using System.Threading.RateLimiting;
 using BuildingBlocks.Authentication;
+using BuildingBlocks.Observability;
 using Microsoft.AspNetCore.RateLimiting;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -66,7 +67,11 @@ builder.Services.AddCors(options =>
 });
 
 builder.AddJwtAuthentication();
+
+builder.AddObservability("Gateway");      // 13.5
+
 var app = builder.Build();
+app.UseObservability();                   // 13.5: first, so it sees 401 and 429 too
 app.MapHealthChecks("/health/live");  // NEW: "is the gateway process alive?"
 
 app.UseCors();          // NEW: before the rate limiter

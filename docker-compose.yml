@@ -25,6 +25,10 @@ x-logging: &default-logging
     max-size: "10m"
     max-file: "3"
 
+x-otel-env: &otel-env                       # 13.5: shared by all .NET services
+  OTEL_EXPORTER_OTLP_ENDPOINT: http://aspire-dashboard:18889
+  OTEL_METRIC_EXPORT_INTERVAL: "5000"
+
 # SQL Server بيرفض الإقلاع لو شايف أقل من 2GB، فسقف الحاوية أعلى من كده.
 # MSSQL_MEMORY_LIMIT_MB بيحبس الاستهلاك الفعلي عشان التلات قواعد يعيشوا على لابتوب.
 x-sqlserver: &sqlserver
@@ -113,13 +117,12 @@ x-api: &api
         memory: 512m
 
 x-api-env: &api-env
+  <<: *otel-env
   ASPNETCORE_ENVIRONMENT: Development
   ASPNETCORE_URLS: http://+:8080
   DB_PORT: "1433"
   Auth__MetadataAddress: http://keycloak:8080/realms/ecommerce/.well-known/openid-configuration
   Auth__RequireHttpsMetadata: "false"
-  OTEL_EXPORTER_OTLP_ENDPOINT: http://aspire-dashboard:18889   # 13.2 
-  OTEL_METRIC_EXPORT_INTERVAL: "5000"   # 13.4: send metrics every 5s (default is 60s)
 
 services:
   catalog-db:
@@ -318,6 +321,7 @@ services:
     security_opt:
       - no-new-privileges:true
     environment:
+      <<: *otel-env
       ASPNETCORE_ENVIRONMENT: Docker
       ASPNETCORE_URLS: http://+:8080
       # Override localhost addresses with Docker service names
@@ -355,6 +359,7 @@ services:
     security_opt:
       - no-new-privileges:true
     environment:
+      <<: *otel-env
       ASPNETCORE_ENVIRONMENT: Docker
       ASPNETCORE_URLS: http://+:8080
     healthcheck:
