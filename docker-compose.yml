@@ -26,9 +26,8 @@ x-logging: &default-logging
     max-file: "3"
 
 x-otel-env: &otel-env                       # 13.5: shared by all .NET services
-  OTEL_EXPORTER_OTLP_ENDPOINT: http://aspire-dashboard:18889
+  OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4317   # 13.5: was aspire-dashboard:18889
   OTEL_METRIC_EXPORT_INTERVAL: "5000"
-
 # SQL Server بيرفض الإقلاع لو شايف أقل من 2GB، فسقف الحاوية أعلى من كده.
 # MSSQL_MEMORY_LIMIT_MB بيحبس الاستهلاك الفعلي عشان التلات قواعد يعيشوا على لابتوب.
 x-sqlserver: &sqlserver
@@ -408,6 +407,50 @@ services:
           cpus: "1.0"
           memory: 1g
 
+
+  prometheus:
+    image: prom/prometheus:v3
+    container_name: ecommerce-prometheus
+    hostname: prometheus
+    restart: unless-stopped
+    networks:
+      - ecommerce
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=7d
+      - --web.enable-otlp-receiver          # 13.5: accept OTLP metrics
+    volumes:
+      - ./observability/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus-data:/prometheus
+    ports:
+      - "127.0.0.1:9090:9090"
+    logging: *default-logging
+    deploy:
+      resources:
+        limits:
+          cpus: "0.5"
+          memory: 512m
+
+  otel-collector:
+    image: otel/opentelemetry-collector:latest
+    container_name: ecommerce-otel-collector
+    hostname: otel-collector
+    restart: unless-stopped
+    networks:
+      - ecommerce
+    command: ["--config=/etc/otelcol/config.yaml"]
+    volumes:
+      - ./observability/otel-collector.yaml:/etc/otelcol/config.yaml:ro
+    depends_on:
+      - aspire-dashboard
+      - prometheus
+    logging: *default-logging
+    deploy:
+      resources:
+        limits:
+          cpus: "0.5"
+          memory: 256m
   aspire-dashboard:
     image: mcr.microsoft.com/aspire/dashboard:latest
     container_name: ecommerce-aspire-dashboard
@@ -428,6 +471,27 @@ services:
           cpus: "0.5"
           memory: 512m
 
+  grafana:
+    image: grafana/grafana:13.2.3
+    container_name: ecommerce-grafana
+    hostname: grafana
+    restart: unless-stopped
+    networks:
+      - ecommerce
+    env_file: grafana.env                      # admin password, NOT in Git
+    volumes:
+      - ./observability/grafana/provisioning:/etc/grafana/provisioning:ro
+      - grafana-data:/var/lib/grafana
+    ports:
+      - "127.0.0.1:3001:3000"                  # 3000 is kept for the frontend (Keycloak redirect)
+    depends_on:
+      - prometheus
+    logging: *default-logging
+    deploy:
+      resources:
+        limits:
+          cpus: "0.5"
+          memory: 512m
 networks:
   ecommerce:
     name: ecommerce
@@ -444,3 +508,7 @@ volumes:
     name: ecommerce-rabbitmq
   keycloak-data:
     name: keycloak-data  
+  prometheus-data:  
+   name: prometheus-data
+  grafana-data:
+    name: grafana-data   
