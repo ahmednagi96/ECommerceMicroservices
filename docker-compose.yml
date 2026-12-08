@@ -27,7 +27,7 @@ x-logging: &default-logging
 
 x-otel-env: &otel-env                       # 13.5: shared by all .NET services
   OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4317   # 13.5: was aspire-dashboard:18889
-  OTEL_METRIC_EXPORT_INTERVAL: "5000"
+  #OTEL_METRIC_EXPORT_INTERVAL: "5000"
 # SQL Server بيرفض الإقلاع لو شايف أقل من 2GB، فسقف الحاوية أعلى من كده.
 # MSSQL_MEMORY_LIMIT_MB بيحبس الاستهلاك الفعلي عشان التلات قواعد يعيشوا على لابتوب.
 x-sqlserver: &sqlserver
