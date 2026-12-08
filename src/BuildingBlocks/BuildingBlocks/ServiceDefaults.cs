@@ -1,11 +1,12 @@
 using BuildingBlocks.ErrorHandling;
+using BuildingBlocks.Observability;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Logging;
-using Serilog;
+
 
 namespace BuildingBlocks;
 
@@ -16,13 +17,7 @@ public static class ServiceDefaults
         this WebApplicationBuilder builder, string serviceName)
         where TDbContext : DbContext
     {
-        // 4.4: اللوجز
-        builder.Services.AddSerilog(lc => lc
-            .Enrich.FromLogContext()
-            .Enrich.WithProperty("Service", serviceName)
-            .WriteTo.Console(outputTemplate:
-                "[{Timestamp:HH:mm:ss} {Level:u3}] {Service} {TraceId} {Message:lj}{NewLine}{Exception}"));
-
+            
         // 4.3: شكل الأخطاء
         builder.Services.AddProblemDetails();
         builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
@@ -31,6 +26,7 @@ public static class ServiceDefaults
         builder.Services.AddHealthChecks()
             .AddCheck("self", () => HealthCheckResult.Healthy(), tags: ["live"])
             .AddDbContextCheck<TDbContext>(tags: ["ready"]);
+        builder.AddObservability(serviceName);
 
         return builder;
     }
@@ -39,8 +35,7 @@ public static class ServiceDefaults
     public static WebApplication UseServiceDefaults(this WebApplication app)
     {
         app.UseExceptionHandler();
-        app.UseSerilogRequestLogging();
-
+        app.UseObservability();
         app.MapHealthChecks("/health/live", new HealthCheckOptions { Predicate = c => c.Tags.Contains("live") });
         app.MapHealthChecks("/health/ready", new HealthCheckOptions { Predicate = c => c.Tags.Contains("ready") });
 

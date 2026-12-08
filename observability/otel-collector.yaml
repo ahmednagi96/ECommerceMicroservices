@@ -1,0 +1,25 @@
+receivers:
+  otlp:
+    protocols:
+      grpc:
+        endpoint: 0.0.0.0:4317        # listen on all interfaces inside the container
+
+exporters:
+  otlp_grpc/aspire:
+    endpoint: aspire-dashboard:18889
+    tls:
+      insecure: true                  # plain gRPC inside the Docker network
+  otlp_http/prometheus:
+    endpoint: http://prometheus:9090/api/v1/otlp   # /v1/metrics is appended automatically
+
+service:
+  pipelines:
+    traces:
+      receivers: [otlp]
+      exporters: [otlp_grpc/aspire]
+    logs:
+      receivers: [otlp]
+      exporters: [otlp_grpc/aspire]
+    metrics:
+      receivers: [otlp]
+      exporters: [otlp_grpc/aspire, otlp_http/prometheus]   # metrics go to both

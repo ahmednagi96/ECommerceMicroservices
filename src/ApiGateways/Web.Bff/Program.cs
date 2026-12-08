@@ -1,4 +1,5 @@
 using BuildingBlocks.Authentication;
+using BuildingBlocks.Observability;
 using Web.Bff.Clients;
 using Web.Bff.MyOrders;
 
@@ -32,12 +33,11 @@ builder.Services.AddHttpClient<CatalogClient>(c =>
         o.AttemptTimeout.Timeout = TimeSpan.FromSeconds(1);
         o.TotalRequestTimeout.Timeout = TimeSpan.FromSeconds(3);
     });
+builder.AddObservability("WebBff");      // 13.5
 
 
 var app = builder.Build();
-
-
-
+app.UseObservability();                   // 13.5: first, so it sees 401 and 429 too
 app.UseExceptionHandler();
 app.MapHealthChecks("/health/live");
 app.UseAuthentication();

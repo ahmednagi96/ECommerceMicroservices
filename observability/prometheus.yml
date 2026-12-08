@@ -1,0 +1,6 @@
+global:
+  evaluation_interval: 15s
+
+storage:
+  tsdb:
+    out_of_order_time_window: 30m   # several services push at slightly different times
