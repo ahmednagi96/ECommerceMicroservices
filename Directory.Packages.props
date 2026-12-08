@@ -49,4 +49,8 @@
     <PackageVersion Include="OpenTelemetry.Instrumentation.SqlClient" Version="1.21.0" />
     <PackageVersion Include="Serilog.Sinks.OpenTelemetry" Version="4.3.0" />
   </ItemGroup>  
+
+  <ItemGroup Label="Test">
+    <PackageVersion Include="xunit.v3" Version="4.0.4" />  
+  </ItemGroup>
 </Project>
