@@ -7,11 +7,11 @@ namespace Ordering.Domain.UnitTests.Orders;
 
 public class OrderTests
 {
-    private static Order NewPendingOrder() =>
+    private static Order NewPendingOrder(string currency = "EGP") =>
         Order.Create(
             "user-1",
             Address.Create("Tahrir St", "Cairo", "Egypt", "11511"),
-            "EGP");
+            currency);
 
     [Fact]
     public void Confirm_EmptyOrder_Throws()
@@ -39,5 +39,26 @@ public class OrderTests
         var domainEvent = Assert.Single(order.DomainEvents);
         var confirmed = Assert.IsType<OrderConfirmedDomainEvent>(domainEvent);
         Assert.Equal(200m, confirmed.Total.Amount);
+    }
+    [Fact]
+    public void Create_LowercaseCurrency_IsNormalized_SoItemsCanBeAdded()
+    {
+        // Arrange
+        var order = NewPendingOrder("egp");
+        // Act
+        order.AddItem(Guid.NewGuid(), "Phone", Money.Of(100, "egp"), 1);
+
+        // Assert
+        Assert.Equal("EGP", order.Currency);
+        Assert.Single(order.Items);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("EG")]
+    [InlineData("EGPX")]
+    public void Create_InvalidCurrency_Throws(string currency)
+    {
+        Assert.Throws<DomainException>(() => NewPendingOrder(currency));
     }
 }

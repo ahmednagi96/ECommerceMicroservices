@@ -35,7 +35,7 @@ public class Order : AggregateRoot
             BuyerId = buyerId,
             CheckoutId = checkoutId,
             ShippingAddress = shippingAddress,
-            Currency = currency,
+            Currency = Money.NormalizeCurrency(currency),
             Status = OrderStatus.Pending,
             CreatedAt = DateTime.UtcNow
         };
