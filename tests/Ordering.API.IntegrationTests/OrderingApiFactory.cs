@@ -72,6 +72,13 @@ public sealed class OrderingApiFactory : WebApplicationFactory<Program>, IAsyncL
         await repo.SaveChangesAsync(CancellationToken.None);
         return order;
     }
+
+    public async Task<Order?> FindOrderAsync(OrderId id)
+    {
+        using var scope = Services.CreateScope();
+        var repo = scope.ServiceProvider.GetRequiredService<IOrderRepository>();
+        return await repo.GetByIdAsync(id, CancellationToken.None);
+    }
     public override async ValueTask DisposeAsync()
     {
         await base.DisposeAsync();
