@@ -1,8 +1,8 @@
 using System.Net;
 
 namespace Ordering.API.IntegrationTests.Health;
-
-public class HealthTests(OrderingApiFactory factory) : IClassFixture<OrderingApiFactory>
+[Collection(nameof(OrderingApiCollection))]
+public class HealthTests(OrderingApiFactory factory)
 {
     [Fact]
     public async Task HealthReady_WithRealSqlServer_ReturnsOk()
