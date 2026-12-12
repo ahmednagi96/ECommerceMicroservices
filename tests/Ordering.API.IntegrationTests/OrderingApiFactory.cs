@@ -4,12 +4,14 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Data.SqlClient;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 using Microsoft.IdentityModel.Protocols.OpenIdConnect;
 using Ordering.API.IntegrationTests.Auth;
 using Ordering.Domain.Orders;
 using Ordering.Domain.ValueObjects;
 using Testcontainers.MsSql;
 using Wolverine;
+using Wolverine.Tracking;
 
 namespace Ordering.API.IntegrationTests;
 
@@ -59,6 +61,13 @@ public sealed class OrderingApiFactory : WebApplicationFactory<Program>, IAsyncL
              new AuthenticationHeaderValue("Bearer", TestJwt.CreateToken(userId, roles));
         return client;
     }
+
+    // Hand a message straight to its handler and wait for everything it triggers
+    public Task<ITrackedSession> RunMessageAsync(object message) =>
+        Services.GetRequiredService<IHost>()
+            .TrackActivity()
+            .Timeout(TimeSpan.FromSeconds(30))
+            .InvokeMessageAndWaitAsync(message);
     public async Task<Order> SeedOrderAsync(string buyerId)
     {
         var order = Order.Create(
