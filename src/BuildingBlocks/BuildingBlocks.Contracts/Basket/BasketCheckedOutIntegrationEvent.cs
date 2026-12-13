@@ -10,7 +10,8 @@ public sealed record CheckoutItem(
     Guid ProductId,
     string ProductName,
     decimal UnitPrice,
-    int Quantity);
+    int Quantity
+    );
 
 public sealed record CheckoutAddress(
     string Street,

@@ -1,15 +1,15 @@
 # كورس الـ Microservices على مشروع ECommerceMicroservices: الخطة والتقدم
 
-> آخر تحديث: 2026-12-08 · مبني على `docs/PROJECT_CONTEXT.md` وعلى الكود الفعلي في الريبو وملاحظات المذاكرة.
+> آخر تحديث: 2026-12-14 · مبني على `docs/PROJECT_CONTEXT.md` وعلى الكود الفعلي في الريبو وملاحظات المذاكرة.
 > الملف ده نسخته في الريبو هي `docs/LEARNING_PROGRESS.md` عشان Claude Code جوه Cursor يقرأه أول كل جلسة ويحدّثه في آخرها.
 
 ---
 
 ## 0. ابدأ من هنا (لأي محادثة جديدة)
 
-1. اقرا الملف ده كله، وبعدين `docs/adr/ADR-010-observability.md` (قرارات الموديول 13)، وملف ملاحظات آخر موديول مقفول: **"الموديول 13: المراقبة (Observability) و Aspire"** (Doc + نسخة في مستندات المشروع + Google Doc في فولدر `microservices` على Drive + `docs/notes/13-observability.md`).
-2. **الموديول 13 مقفول بالكامل** (اختبار 10/10). ⚠️ **كود 13.2 → 13.7 متعمله Commit محلي، والمستخدم هيعمل Push للبرانش كله** (ومعاه `docs/notes/13-observability.md` و `docs/adr/ADR-010-observability.md`). اتأكد إن الريبو فيه الكود ده قبل الموديول 14، ولو لأ اسأل. **ابدأ الموديول 14 (Testing) من الدرس 14.1.**
-3. **مكتبة الرسائل المعتمدة: Wolverine** (ADR-003)، والـ Outbox/Inbox بـ Wolverine (ADR-004)، والبيانات عبر الخدمات والكاش (ADR-005)، والبوابة والـ BFF (ADR-006)، والهوية (ADR-007)، والـ Saga (ADR-008)، و gRPC بين Basket و Catalog (ADR-009)، والمراقبة بـ OpenTelemetry و Collector و Prometheus و Grafana من غير Aspire AppHost (ADR-010). أي كود جديد يتكتب بنفس الأسلوب.
+1. اقرا الملف ده كله، وبعدين `docs/adr/ADR-011-testing.md` (قرارات الموديول 14)، وملف ملاحظات آخر موديول مقفول: **"الموديول 14: الاختبارات (Testing)"** (Doc + نسخة في مستندات المشروع + Google Doc في فولدر `microservices` على Drive + `docs/notes/14-testing.md`).
+2. **الموديول 14 مقفول بالكامل** (اختبار 9/10). ⚠️ **كود 14.1 → 14.7 متعمله Commit محلي على برانش `module_14`، والمستخدم هيعمل Push للبرانش كله** (ومعاه `docs/notes/14-testing.md` و `docs/adr/ADR-011-testing.md` والملف ده). اتأكد إن الريبو فيه الكود ده قبل الموديول 15، ولو لأ اسأل. **ابدأ الموديول 15 (CI/CD و K8s) من الدرس 15.1.**
+3. **مكتبة الرسائل المعتمدة: Wolverine** (ADR-003)، والـ Outbox/Inbox بـ Wolverine (ADR-004)، والبيانات عبر الخدمات والكاش (ADR-005)، والبوابة والـ BFF (ADR-006)، والهوية (ADR-007)، والـ Saga (ADR-008)، و gRPC بين Basket و Catalog (ADR-009)، والمراقبة بـ OpenTelemetry و Collector و Prometheus و Grafana من غير Aspire AppHost (ADR-010)، والاختبارات بـ xUnit v3 و Testcontainers و TestJwt وأدوات Wolverine والعقود بملفات JSON و buf (ADR-011). أي كود جديد يتكتب بنفس الأسلوب، **ومعاه اختباراته**.
 4. التزم بـ **أسلوب الشرح** في القسم 2 بالحرف.
 5. **اقرا الكود من الريبو العام** (`git clone https://github.com/ahmednagi96/ecommercemicroservices`) قبل أي درس. ⚠️ لو آخر Commits مش متعمّلها Push، اسأل المستخدم عن الكود الحالي.
 
@@ -23,7 +23,7 @@
 - Docker: Dockerfile متعدد المراحل، و docker-compose، و YAML anchors (`x-sqlserver` و `x-api` و `x-api-env` و `x-otel-env`)، و healthcheck، وحدود موارد، وشبكة bridge اسمها `ecommerce`، والأسرار عن طريق `env_file`.
 - .NET 10، و (Central Package Management) في `Directory.Packages.props`، و `Directory.Build.props`.
 - الاتصال المتزامن من Basket لـ Catalog بقى **gRPC** من الموديول 12.
-- الموديول 4 ✅ (`BuildingBlocks/ServiceDefaults`) · 5 ✅ (Ordering بـ DDD) · 6 ✅ (RabbitMQ و Wolverine، ADR-003) · 7 ✅ (Outbox و Inbox، ADR-004) · 8 ✅ (ECST و Version و CQRS مستوى 1 و HybridCache + Redis، ADR-005) · 9 ✅ (YARP و Web.Bff، ADR-006) · 10 ✅ (Keycloak و JWT، ADR-007) · 11 ✅ (Saga، ADR-008) · 12 ✅ (gRPC، ADR-009) · **13 ✅ (المراقبة، ADR-010)**.
+- الموديول 4 ✅ (`BuildingBlocks/ServiceDefaults`) · 5 ✅ (Ordering بـ DDD) · 6 ✅ (RabbitMQ و Wolverine، ADR-003) · 7 ✅ (Outbox و Inbox، ADR-004) · 8 ✅ (ECST و Version و CQRS مستوى 1 و HybridCache + Redis، ADR-005) · 9 ✅ (YARP و Web.Bff، ADR-006) · 10 ✅ (Keycloak و JWT، ADR-007) · 11 ✅ (Saga، ADR-008) · 12 ✅ (gRPC، ADR-009) · 13 ✅ (المراقبة، ADR-010) · **14 ✅ (الاختبارات، ADR-011)**.
 - تفاصيل كل موديول في ملفات الملاحظات (`docs/notes/..`) والـ ADRs. الـ Snapshot هنا للحالة الحالية بس.
 
 **حالة الكود بعد الموديول 10:**
@@ -54,18 +54,28 @@
 - **Aspire AppHost:** اتجرب برا الريبو واترفض. الـ compose هو مصدر الحقيقة.
 - ⚠️ لو سطور البوزن المؤقتة (`City == "Poison"`) لسه في `BasketCheckedOutHandler.cs`، تتمسح.
 
+**حالة الكود بعد الموديول 14 (Commit محلي على `module_14`، مستني Push):**
+- **`global.json`** في الجذر: `"test": { "runner": "Microsoft.Testing.Platform" }`. التشغيل: `dotnet test --project <path>`.
+- **CPM:** `xunit.v3` 4.0.4، و `Microsoft.AspNetCore.Mvc.Testing` = `$(AspNetCoreVersion)`، و `Testcontainers.MsSql` 4.17.0. وتثبيت أمني جديد في Security pins: `Microsoft.Bcl.Cryptography` 10.0.16 (GHSA-jhxf-6qff-p2jg، Commit لوحده).
+- **`tests/Ordering.Domain.UnitTests`** (من غير Docker): `Orders/OrderTests` و `ValueObjects/MoneyTests`.
+- **`tests/Ordering.API.IntegrationTests`:** `OrderingApiFactory` (`WebApplicationFactory<Program>` + `IAsyncLifetime`، و SQL Server من Testcontainers بقاعدة `OrderingTests` عن طريق `ConnectionStrings__DefaultConnection`، و `Testing`، و `Auth:RequireHttpsMetadata=false`، و `RunWolverineInSoloMode` و `DisableAllExternalWolverineTransports` و `ApplicationAssembly`، و `Configure<JwtBearerOptions>` بـ `TestJwt`، وهيلبرز `CreateClientAs` و `SeedOrderAsync` و `FindOrderAsync` و `RunMessageAsync` و `MessageSerializer`)، و `OrderingApiCollection` (`ICollectionFixture`)، و `Auth/TestJwt` (HS256). الفولدرات: `Health` و `Persistence` و `Orders` و `Messaging` (Checkout + Saga بـ `PlayScheduledMessagesAsync`) و `Contracts` (`Snapshots/*.snapshot.json` بيتحدّث، و `*.v1.json` متجمّد بـ `cp`، لـ `BasketCheckedOut` و `StockReservationFailed`).
+- **Ordering.Domain:** `Money.NormalizeCurrency` (قاعدة العملة في مكان واحد) بيستخدمه `Order.Create`، و `AddItem` بيرمي `DomainException` لو نفس المنتج جه بسعر مختلف.
+- **`src/Services/Catalog/Catalog.API/Protos/buf.yaml`:** `version: v2` و `breaking.use: WIRE`. الفحص: `buf breaking src/Services/Catalog/Catalog.API/Protos --against '.git#branch=main,subdir=src/Services/Catalog/Catalog.API/Protos'` (buf 1.76.0 في `~/.local/bin`).
+
 **ثغرات معروفة لسه مفتوحة:**
 - ⚠️ مفيش Idempotency Key على مستوى الـ API لو العميل داس Checkout مرتين.
 - ⚠️ مفيش حدث `ProductRemoved`: المنتج الممسوح بيفضل في السلة لحد الـ Checkout.
-- ⚠️ `GET /api/orders` من غير Pagination، ومفيش Unique Index على (ShoppingCartId, ProductId) في Basket.
+- ⚠️ `GET /api/orders` من غير Pagination. (الـ Unique Index على `(ShoppingCartId, ProductId)` في Basket **موجود** من الموديول 8، والسطر القديم هنا كان غلط.)
 - ⚠️ البوابة والـ BFF من غير ProblemDetails من ServiceDefaults، ومفيش Passive Health Check، والـ Rate Limiting في الذاكرة.
 - ⚠️ Keycloak نسخة واحدة `start-dev` و H2، ومفيش واجهة حقيقية بـ Authorization Code + PKCE.
 - ⚠️ مفيش خدمة Payment، ولو Catalog اتأخر أكتر من دقيقتين الطلب بيتلغي.
 - ⚠️ gRPC لسه متزامن، ومفيش Circuit Breaker (الأرقام وضحت تمن الـ Retry: P99 حوالي ثانية لما Catalog واقف)، ومفيش TLS داخلي، و `DecimalValue.cs` متكرر.
 - ⚠️ **المراقبة:** مفيش مخزن دائم للـ Traces واللوجز (Tempo/Loki أو Jaeger، الموديول 15)، والتنبيه على "حصل" مش "فيه رسايل مستنية في الـ DLQ"، والصور بـ `latest` و `v3` (تتثبت في 15)، وقاعدة التنبيه ونقطة التواصل في الـ Volume مش ككود، و `TypeLoadMode.Static` لـ Wolverine (قفزة الذاكرة والبداية الباردة)، ومفيش Sampling.
+- ⚠️ **الاختبارات:** مفيش اختبارات لـ Catalog و Basket، ومفيش E2E، والاختبارات و `buf breaking` بيشتغلوا بإيد المستخدم (هيدخلوا GitHub Actions في 15)، و 409 وإلغاء (Shipped) مش متختبرين (مفيش `Ship()`)، وعقود `ReserveStockCommand` و `ReleaseStockCommand` مكانها اختبارات في Catalog (المستقبل).
+- ✅ اتقفلت في الموديول 14: مفيش أي اختبار في الريبو، وBug العملة `"egp"` في `Order.Create`، والسعر الساكت لنفس المنتج، ومفيش حماية لشكل الرسايل ولا لعقد gRPC.
 - ✅ اتقفلت في الموديول 13: مفيش Alert على الـ DLQ، والبوابة والـ BFF من غير Serilog (والـ 401 و 429 مش ظاهرين)، ومفيش رؤية لمحاولات gRPC.
 
-**إنت في:** خلصت **الموديول 13** (أول موديول في المرحلة الخامسة)، والجاي **الموديول 14 (Testing)**.
+**إنت في:** خلصت **الموديول 14** (المرحلة الخامسة)، والجاي **الموديول 15 (CI/CD و K8s)**.
 
 ---
 
@@ -91,6 +101,10 @@
 - تحقق من إصدارات وتراخيص المكتبات بالبحث قبل ما تذكرها.
 - المستخدم بيفضّل **أدوات مجانية/مفتوحة المصدر** تنفع في الشغل (عشان كده مفيش MassTransit ولا Duende).
 - المستخدم شغال على Linux (Ubuntu، Bash).
+- **المستخدم بيكشف عيوب في التصميم** (في 14.6 كشف إن ملف عقد واحد بيخلي الاختبارين بلا قيمة). خد اعتراضه بجد، واعترف بالغلط بوضوح، وصلّح التصميم.
+- **أي مصطلح بيظهر في الاختبار لازم يكون اتشرح كدرس**، مش في سطر جانبي (في 14.7 غلط في سؤال (Characterization) لأنه اتذكر مرة واحدة بس).
+- **قبل ما يشغّل أداة أو ملف إعدادات جديد، اشرح هو إيه وبيعمل إيه على جهازه** (في 14.6 سأل عن buf و `buf.yaml` و `v2` و `WIRE` واحدة واحدة). أداة ولا مكتبة؟ بتتنزل فين؟ بتتشال إزاي؟
+- لما المستخدم يقترح كود، راجعه سطر سطر وقوله الغلط بالظبط (في 14.6 كان بيشيك على ملف ويكتب في التاني).
 
 **شكل كل درس:** المشكلة → الفكرة + رسمة/تشبيه → الكود في المشروع → المقايضات → إمتى ما تستخدمهاش → تجربة عملية → سؤال مراجعة + سؤال إنترفيو → أمر Commit.
 
@@ -128,7 +142,16 @@
 - 13.6 ✅ تجربة Aspire AppHost برا الريبو، والقرار: نفضل على الـ compose.
 - 13.7 ✅ اختبار MCQ 10 أسئلة (10/10)، و ADR-010، وملف الملاحظات (Doc + Google Doc في `microservices` + نسخة في المشروع + `docs/notes/13-observability.md`).
 
-**14.** Testing (الهرم، و WebApplicationFactory + Testcontainers، و Contract Tests) · **15.** CI/CD و K8s (ومنها `TypeLoadMode.Static` لـ Wolverine، و Keycloak للإنتاج، وتثبيت نسخ الصور، ومخزن دائم للـ Traces واللوجز، وقواعد التنبيه ككود، و TLS داخلي) · **16.** Advanced و Capstone (ومنها Database Read Replicas).
+**14. ✅ الاختبارات (Testing)**
+- 14.1 ✅ ليه اختبارات (الـ curl مرة والاختبار كل تعديل)، والهرم في المايكروسيرفس، و xUnit v3 و `global.json`، و Fact و Theory.
+- 14.2 ✅ Bug العملة `"egp"` (أحمر الأول ثم أخضر، و `Money.NormalizeCurrency`)، وباقي قواعد Order، و Regression مقابل Characterization، ورفض السعر المختلف.
+- 14.3 ✅ WebApplicationFactory و Testcontainers، وتغييرات المصنع، والحفظ والقراية بـ Scope جديد، و ICollectionFixture. مشكلة: `Microsoft.Bcl.Cryptography` (NU1903).
+- 14.4 ✅ `TestJwt` (توكن حقيقي HS256) بدل Fake Handler، و 401 و GetMine، والإلغاء (صاحبه و IDOR و 404 متطابق والأدمن).
+- 14.5 ✅ `TrackActivity` و `Sent` و `Scheduled`، والـ Checkout والتكرار، والـ Saga بنهاياتها، و `PlayScheduledMessagesAsync`.
+- 14.6 ✅ عقود الرسايل (snapshot بيتحدّث و v1 متجمّد واسم الكلاس)، و buf breaking بقواعد WIRE لـ `catalog.proto`.
+- 14.7 ✅ اختبار MCQ 10 أسئلة (9/10، غلط في Characterization)، و ADR-011، وملف الملاحظات.
+
+**15.** CI/CD و K8s (ومنها تشغيل `dotnet test` و `buf breaking` في GitHub Actions على كل Pull Request، و `TypeLoadMode.Static` لـ Wolverine، و Keycloak للإنتاج، وتثبيت نسخ الصور، ومخزن دائم للـ Traces واللوجز، وقواعد التنبيه ككود، و TLS داخلي) · **16.** Advanced و Capstone (ومنها Database Read Replicas).
 
 ---
 
@@ -148,6 +171,8 @@
 | رسمي | RabbitMQ docs، وتوثيق Wolverine | الموديول 6 و 7 و 8 و 11 و 13 |
 | رسمي | Microsoft Learn: gRPC في .NET، و grpc.io، و Protocol Buffers Language Guide | الموديول 12 |
 | رسمي | OpenTelemetry (.NET و Collector)، و W3C Trace Context، و Prometheus، و Grafana Alerting، و aspire.dev | الموديول 13 |
+| رسمي | xUnit v3، و Microsoft Learn (Integration tests)، و Testcontainers for .NET، و Wolverine Testing، و buf، و Pact | الموديول 14 |
+| مقال | Martin Fowler — The Practical Test Pyramid و Contract Test | الموديول 14 |
 | كتاب | Google — Site Reliability Engineering | المراقبة (الإشارات الذهبية) |
 
 ---
@@ -166,7 +191,7 @@
 | 11 | Saga | ✅ | `docs/notes/11-saga.md` + Doc + Google Doc | ADR-008 |
 | 12 | gRPC | ✅ | `docs/notes/12-grpc.md` + Doc + Google Doc | ADR-009 |
 | 13 | Observability و Aspire | ✅ (Commit محلي، مستني Push) | `docs/notes/13-observability.md` + Doc + Google Doc | ADR-010: OTel في BuildingBlocks.Observability + Collector + Aspire Dashboard + Prometheus + Grafana (تنبيه DLQ على Discord) + من غير AppHost |
-| 14 | Testing | ⬜ | | |
+| 14 | Testing | ✅ (Commit محلي، مستني Push) | `docs/notes/14-testing.md` + Doc + Google Doc | ADR-011: xUnit v3 + Testcontainers + TestJwt + أدوات Wolverine + عقود JSON (snapshot و v1) + buf (WIRE) |
 | 15 | CI/CD و K8s | ⬜ | | |
 | 16 | Advanced و Capstone | ⬜ | | |
 
@@ -176,6 +201,9 @@
 - 2026-12-06 · 13.2 (Dashboard و Tracing، ومشكلة ضوضاء Wolverine، وضياع السياق في HybridCache) و 13.3 (الرحلة عبر RabbitMQ وتجاربها الخمسة).
 - 2026-12-07 · 13.4 (اللوجز ومحاولات gRPC والأرقام ورقم البيزنس) و 13.5 (Observability المشترك، و Collector و Prometheus و Grafana، وتنبيه Discord). مشاكل: BFF باسم Gateway، وملف `.save`، وصلاحيات الملف، ونوع Webhook، و `<NAME>`، والروابط على 3000، و DatasourceNoData.
 - 2026-12-08 · 13.6 (تجربة Aspire AppHost والقرار) و 13.7 (اختبار MCQ 10/10، و ADR-010، وملف الملاحظات). الموديول 13 اتقفل.
-- **اللي جاي:** Push للبرانش (ومعاه `docs/notes/13-observability.md` و `docs/adr/ADR-010-observability.md` والملف ده)، وبعدين الموديول 14.1 (Testing).
+- 2026-12-08 → 2026-12-09 · 14.1 (الهرم و xUnit v3 و Fact و Theory) و 14.2 (Bug العملة، وقواعد Order، ورفض السعر المختلف).
+- 2026-12-10 → 2026-12-12 · 14.3 (Testcontainers، ومشكلة `Microsoft.Bcl.Cryptography`)، و 14.4 (TestJwt و IDOR)، و 14.5 (الرسايل والـ Saga).
+- 2026-12-13 → 2026-12-14 · 14.6 (العقود و buf، والمستخدم كشف ضعف ملف العقد الواحد) و 14.7 (اختبار MCQ 9/10، و ADR-011، وملف الملاحظات). الموديول 14 اتقفل.
+- **اللي جاي:** Push لبرانش `module_14` (ومعاه `docs/notes/14-testing.md` و `docs/adr/ADR-011-testing.md` والملف ده)، و Merge، وبعدين الموديول 15.1 (CI/CD).
 
 **قاعدة التحديث:** في آخر كل جلسة نغيّر الحالة، ونكتب سطر "إيه اللي اتعمل" وسطر "إيه اللي جاي".

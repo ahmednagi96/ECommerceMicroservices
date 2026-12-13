@@ -35,7 +35,7 @@ public class Order : AggregateRoot
             BuyerId = buyerId,
             CheckoutId = checkoutId,
             ShippingAddress = shippingAddress,
-            Currency = currency,
+            Currency = Money.NormalizeCurrency(currency),
             Status = OrderStatus.Pending,
             CreatedAt = DateTime.UtcNow
         };
@@ -51,10 +51,16 @@ public class Order : AggregateRoot
         throw new DomainException("Item currency must match order currency.");
 
         var existing = _items.FirstOrDefault(i => i.ProductId == productId);
-        if (existing is not null)
+       if (existing is not null)
+        {
+            if (existing.UnitPrice != unitPrice)
+                throw new DomainException("Same product cannot be added with a different price.");
             existing.IncreaseQuantity(quantity);
+        }
         else
+        {
             _items.Add(new OrderItem(productId, name, unitPrice, quantity));
+        }
     }
 
     public void Confirm()
