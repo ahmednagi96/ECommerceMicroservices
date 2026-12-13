@@ -11,6 +11,8 @@ using Ordering.Domain.Orders;
 using Ordering.Domain.ValueObjects;
 using Testcontainers.MsSql;
 using Wolverine;
+using Wolverine.Runtime;
+using Wolverine.Runtime.Serialization;
 using Wolverine.Tracking;
 
 namespace Ordering.API.IntegrationTests;
@@ -93,4 +95,9 @@ public sealed class OrderingApiFactory : WebApplicationFactory<Program>, IAsyncL
         await base.DisposeAsync();
         await _db.DisposeAsync();
     }
+
+    // contracts
+    // The exact serializer Wolverine uses on the wire
+    public IMessageSerializer MessageSerializer =>
+        Services.GetRequiredService<IWolverineRuntime>().Options.DefaultSerializer;
 }
