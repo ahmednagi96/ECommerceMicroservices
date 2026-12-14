@@ -63,3 +63,4 @@ secrets.json
 appsettings.*.local.json
 rabbitmq.env
 keycloak.env
+grafana.env
