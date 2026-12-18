@@ -274,7 +274,7 @@ services:
 
   rabbitmq:
     image: rabbitmq:4-management      # management = فيه لوحة تحكم
-    container_name: rabbitmq
+    container_name: ecommerce-rabbitmq
     env_file:
       - ./rabbitmq.env
     ports:
@@ -379,6 +379,7 @@ services:
 
   keycloak:
     image: quay.io/keycloak/keycloak:26.8.2
+    container_name: ecommerce-keycloak
     command: ["start-dev", "--import-realm"]
     restart: unless-stopped
     networks:
