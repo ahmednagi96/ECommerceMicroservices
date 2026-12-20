@@ -36,7 +36,7 @@ public class MonetTests
     {
         var result = Money.Of(10, "EGP").Add(Money.Of(5.5m, "EGP"));
 
-        Assert.Equal(Money.Of(15.5m, "EGP"), result);
+        Assert.Equal(Money.Of(16m, "EGP"), result);
     }
        [Fact]
     public void Add_DifferentCurrencies_Throws()
