@@ -91,4 +91,4 @@ jobs:
           image-ref: ghcr.io/ahmednagi96/ecommerce-${{ matrix.service.name }}:${{ github.event.pull_request.head.sha || github.sha }}
           severity: CRITICAL,HIGH
           ignore-unfixed: true
-          exit-code: "0"      
+          exit-code: "1"      
