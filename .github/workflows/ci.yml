@@ -16,6 +16,20 @@ jobs:
     steps:
       - name: Get the code
         uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Install buf
+        uses: bufbuild/buf-action@v1
+        with:
+          setup_only: true
+          version: 1.76.0
+
+      - name: Check gRPC contract (buf breaking)
+        if: github.event_name == 'pull_request'
+        run: |
+          git branch main origin/main
+          buf breaking src/Services/Catalog/Catalog.API/Protos --against '.git#branch=main,subdir=src/Services/Catalog/Catalog.API/Protos'
 
       - name: Install .NET 10
         uses: actions/setup-dotnet@v6
