@@ -45,29 +45,29 @@ jobs:
       - name: Integration tests
         run: dotnet test --project tests/Ordering.API.IntegrationTests/Ordering.API.IntegrationTests.csproj -c Release
 
-images:
-  name: Images
-  needs: build-and-test
-  runs-on: ubuntu-24.04
-  timeout-minutes: 20
-  permissions:
-    contents: read
-    packages: write
-  steps:
-    - name: Get the code
-      uses: actions/checkout@v7
+  images:
+    name: Images
+    needs: build-and-test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: Get the code
+        uses: actions/checkout@v7
 
-    - name: Log in to GHCR
-      uses: docker/login-action@v4
-      with:
-        registry: ghcr.io
-        username: ${{ github.actor }}
-        password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Log in to GHCR
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
 
-    - name: Build and push Catalog
-      uses: docker/build-push-action@v7
-      with:
-        context: .
-        file: src/Services/Catalog/Catalog.API/Dockerfile
-        push: true
-        tags: ghcr.io/ahmednagi96/ecommerce-catalog-api:${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Build and push Catalog
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: src/Services/Catalog/Catalog.API/Dockerfile
+          push: true
+          tags: ghcr.io/ahmednagi96/ecommerce-catalog-api:${{ github.event.pull_request.head.sha || github.sha }}
