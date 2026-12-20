@@ -46,13 +46,26 @@ jobs:
         run: dotnet test --project tests/Ordering.API.IntegrationTests/Ordering.API.IntegrationTests.csproj -c Release
 
   images:
-    name: Images
+    name: Image ${{ matrix.service.name }}
     needs: build-and-test
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     permissions:
       contents: read
       packages: write
+    strategy:
+      matrix:
+        service:
+          - name: catalog-api
+            dockerfile: src/Services/Catalog/Catalog.API/Dockerfile
+          - name: basket-api
+            dockerfile: src/Services/Basket/Basket.API/Dockerfile
+          - name: ordering-api
+            dockerfile: src/Services/Ordering/Ordering.API/Dockerfile
+          - name: gateway-api
+            dockerfile: src/ApiGateways/Gateway.API/Dockerfile
+          - name: web-bff
+            dockerfile: src/ApiGateways/Web.Bff/Dockerfile
     steps:
       - name: Get the code
         uses: actions/checkout@v7
@@ -64,10 +77,10 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Build and push Catalog
+      - name: Build and push ${{ matrix.service.name }}
         uses: docker/build-push-action@v7
         with:
           context: .
-          file: src/Services/Catalog/Catalog.API/Dockerfile
+          file: ${{ matrix.service.dockerfile }}
           push: true
-          tags: ghcr.io/ahmednagi96/ecommerce-catalog-api:${{ github.event.pull_request.head.sha || github.sha }}
+          tags: ghcr.io/ahmednagi96/ecommerce-${{ matrix.service.name }}:${{ github.event.pull_request.head.sha || github.sha }}
