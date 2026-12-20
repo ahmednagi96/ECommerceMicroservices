@@ -70,4 +70,4 @@ images:
         context: .
         file: src/Services/Catalog/Catalog.API/Dockerfile
         push: true
-        tags: ghcr.io/ahmednagi96/ecommerce-catalog-api:${{ github.event.pull_request.head.sha || github.sha }}        
+        tags: ghcr.io/ahmednagi96/ecommerce-catalog-api:${{ github.event.pull_request.head.sha || github.sha }}
