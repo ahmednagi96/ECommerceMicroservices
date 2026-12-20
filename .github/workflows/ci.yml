@@ -84,3 +84,11 @@ jobs:
           file: ${{ matrix.service.dockerfile }}
           push: true
           tags: ghcr.io/ahmednagi96/ecommerce-${{ matrix.service.name }}:${{ github.event.pull_request.head.sha || github.sha }}
+
+      - name: Scan ${{ matrix.service.name }} for vulnerabilities
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: ghcr.io/ahmednagi96/ecommerce-${{ matrix.service.name }}:${{ github.event.pull_request.head.sha || github.sha }}
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          exit-code: "0"      
