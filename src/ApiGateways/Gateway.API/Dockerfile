@@ -1,5 +1,5 @@
 # Stage 1: build
-FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+FROM mcr.microsoft.com/dotnet/sdk:10.0.405 AS build
 WORKDIR /app
 
 # Central settings (framework + package versions) before restore
@@ -18,7 +18,7 @@ WORKDIR /app/src/ApiGateways/Gateway.API
 RUN dotnet publish "Gateway.API.csproj" -c Release -o /app/publish /p:UseAppHost=false
 
 # Stage 2: runtime
-FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS final
+FROM mcr.microsoft.com/dotnet/aspnet:10.0.16 AS final
 WORKDIR /app
 EXPOSE 8080
 
