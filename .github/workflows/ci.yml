@@ -9,10 +9,10 @@ permissions:
   contents: read
 
 jobs:
-  build:
-    name: Build
+  build-and-test:
+    name: Build and test
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - name: Get the code
         uses: actions/checkout@v7
@@ -24,3 +24,9 @@ jobs:
 
       - name: Build
         run: dotnet build ECommerceMicroservices.sln -c Release
+
+      - name: Unit tests
+        run: dotnet test --project tests/Ordering.Domain.UnitTests/Ordering.Domain.UnitTests.csproj -c Release
+
+      - name: Integration tests
+        run: dotnet test --project tests/Ordering.API.IntegrationTests/Ordering.API.IntegrationTests.csproj -c Release
