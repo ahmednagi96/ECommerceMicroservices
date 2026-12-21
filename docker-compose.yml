@@ -31,7 +31,7 @@ x-otel-env: &otel-env                       # 13.5: shared by all .NET services
 # SQL Server بيرفض الإقلاع لو شايف أقل من 2GB، فسقف الحاوية أعلى من كده.
 # MSSQL_MEMORY_LIMIT_MB بيحبس الاستهلاك الفعلي عشان التلات قواعد يعيشوا على لابتوب.
 x-sqlserver: &sqlserver
-  image: mcr.microsoft.com/mssql/server:2022-latest
+  image: mcr.microsoft.com/mssql/server:2022-latest@sha256:97b448857967be55e005424a660056fe6d51814435804dc07e8f79f028bab5fb
   platform: linux/amd64
   pull_policy: missing
   restart: unless-stopped
@@ -276,7 +276,7 @@ services:
       start_period: 20s  
 
   rabbitmq:
-    image: rabbitmq:4-management      # management = فيه لوحة تحكم
+    image: rabbitmq:4-management@sha256:753099a19b577c322117f793f864b3129cbba96d40317221a69d73976e3c843c      # management = فيه لوحة تحكم
     container_name: ecommerce-rabbitmq
     env_file:
       - ./rabbitmq.env
@@ -293,7 +293,7 @@ services:
     networks:
       - ecommerce
   redis:
-    image: redis:8-alpine
+    image: redis:8-alpine@sha256:7958cfbb9d152f87dadfbc89f1b0b15938f0b81ff8982feb327476f4911935c3
     container_name: ecommerce-redis
     hostname: redis
     # Cache only: no disk persistence, max 256MB, drop least-used keys when full
@@ -415,7 +415,7 @@ services:
 
 
   prometheus:
-    image: prom/prometheus:v3
+    image: prom/prometheus:v3@sha256:e04987641b57704f408e31f6373ba4138ecf27cb4a165d24aabb6c38fddd0f06
     container_name: ecommerce-prometheus
     hostname: prometheus
     restart: unless-stopped
@@ -439,7 +439,7 @@ services:
           memory: 512m
 
   otel-collector:
-    image: otel/opentelemetry-collector:latest
+    image: otel/opentelemetry-collector:latest@sha256:5dfb40297a8da893e4e9b6b98d3ddbdd9082f73611170d6381e355e08b235334
     container_name: ecommerce-otel-collector
     hostname: otel-collector
     restart: unless-stopped
@@ -458,7 +458,7 @@ services:
           cpus: "0.5"
           memory: 256m
   aspire-dashboard:
-    image: mcr.microsoft.com/aspire/dashboard:latest
+    image: mcr.microsoft.com/aspire/dashboard:latest@sha256:69b9b095610997cc2b5a3c265acd5c9f8d6b6b5040ef8cfdccc8a66efff0252d
     container_name: ecommerce-aspire-dashboard
     hostname: aspire-dashboard
     restart: unless-stopped
