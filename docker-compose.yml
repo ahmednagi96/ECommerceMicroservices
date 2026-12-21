@@ -48,13 +48,13 @@ x-sqlserver: &sqlserver
         exit 1
       fi
       export ACCEPT_EULA=Y
-      export MSSQL_PID=Developer
       export MSSQL_MEMORY_LIMIT_MB="$${MSSQL_MEMORY_LIMIT_MB:-512}"
       export MSSQL_SA_PASSWORD="$$DB_PASSWORD"
       echo "SQL Server is starting for database $${DB_NAME:-unknown}."
       exec /opt/mssql/bin/sqlservr
   environment:
     MSSQL_MEMORY_LIMIT_MB: "512"
+    MSSQL_PID: ${MSSQL_PID:-Developer}
   ulimits:
     nofile:
       soft: 65536
@@ -117,7 +117,7 @@ x-api: &api
 
 x-api-env: &api-env
   <<: *otel-env
-  ASPNETCORE_ENVIRONMENT: Development
+  ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Development}
   ASPNETCORE_URLS: http://+:8080
   DB_PORT: "1433"
   Auth__MetadataAddress: http://keycloak:8080/realms/ecommerce/.well-known/openid-configuration
@@ -142,6 +142,7 @@ services:
     <<: *api
     #container_name: ecommerce-catalog-api
     hostname: catalog-api
+    image: ghcr.io/ahmednagi96/ecommerce-catalog-api:${IMAGE_TAG:-local}
     build:
       context: .
       dockerfile: src/Services/Catalog/Catalog.API/Dockerfile
@@ -196,6 +197,7 @@ services:
     <<: *api
     #container_name: ecommerce-basket-api
     hostname: basket-api
+    image: ghcr.io/ahmednagi96/ecommerce-basket-api:${IMAGE_TAG:-local}
     build:
       context: .
       dockerfile: src/Services/Basket/Basket.API/Dockerfile
@@ -244,6 +246,7 @@ services:
     <<: *api
     #container_name: ecommerce-ordering-api
     hostname: ordering-api
+    image: ghcr.io/ahmednagi96/ecommerce-ordering-api:${IMAGE_TAG:-local}
     build:
       context: .
       dockerfile: src/Services/Ordering/Ordering.API/Dockerfile
@@ -278,8 +281,8 @@ services:
     env_file:
       - ./rabbitmq.env
     ports:
-      - "5672:5672"     # البورت اللي الخدمات بتكلمه (AMQP)
-      - "15672:15672"   # لوحة التحكم في المتصفح
+      - "127.0.0.1:5672:5672"     # البورت اللي الخدمات بتكلمه (AMQP)
+      - "127.0.0.1:15672:15672"   # لوحة التحكم في المتصفح
     volumes:
       - rabbitmq_data:/var/lib/rabbitmq   # الرسائل متضيعش لو الكونتينر اتقفل
     healthcheck:
@@ -310,6 +313,7 @@ services:
   gateway-api:
     container_name: ecommerce-gateway-api
     hostname: gateway-api
+    image: ghcr.io/ahmednagi96/ecommerce-gateway-api:${IMAGE_TAG:-local}
     build:
       context: .
       dockerfile: src/ApiGateways/Gateway.API/Dockerfile
@@ -348,6 +352,7 @@ services:
   web-bff:
     container_name: ecommerce-web-bff
     hostname: web-bff
+    image: ghcr.io/ahmednagi96/ecommerce-web-bff:${IMAGE_TAG:-local}
     build:
       context: .
       dockerfile: src/ApiGateways/Web.Bff/Dockerfile
