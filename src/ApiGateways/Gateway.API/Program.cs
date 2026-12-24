@@ -1,7 +1,7 @@
 using System.Threading.RateLimiting;
 using BuildingBlocks.Authentication;
 using BuildingBlocks.Observability;
-using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.AspNetCore.HttpOverrides;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -66,11 +66,21 @@ builder.Services.AddCors(options =>
         .AllowAnyHeader());
 });
 
+// 15.7: Caddy is in front of us. Read the real client IP from X-Forwarded-For,
+// but only when the request comes from a Docker network (where Caddy lives).
+builder.Services.Configure<ForwardedHeadersOptions>(options =>
+{
+    options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+    options.KnownIPNetworks.Add(System.Net.IPNetwork.Parse("172.20.0.0/16"));
+});
+
 builder.AddJwtAuthentication();
+
 
 builder.AddObservability("Gateway");      // 13.5
 
 var app = builder.Build();
+app.UseForwardedHeaders();   // 15.7: first, so logs and the rate limiter see the real client IP
 app.UseObservability();                   // 13.5: first, so it sees 401 and 429 too
 app.MapHealthChecks("/health/live");  // NEW: "is the gateway process alive?"
 
