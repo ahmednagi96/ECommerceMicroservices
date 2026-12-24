@@ -92,3 +92,33 @@ jobs:
           severity: CRITICAL,HIGH
           ignore-unfixed: true
           exit-code: "1"      
+  
+  deploy:
+    name: Deploy to server
+    needs: images
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    concurrency:
+      group: deploy-shop
+      cancel-in-progress: false
+    env:
+      SERVER: shop-deploy@13.140.223.133
+    steps:
+      - name: Give the robot its SSH key
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
+
+      - name: Deploy this commit
+        run: ssh "$SERVER" "${{ github.sha }}"
+
+      - name: Smoke test from the internet
+        run: |
+          curl -fsS https://shop.ahmed-nagi.pro/health/live
+          curl -fsS https://shop.ahmed-nagi.pro/catalog/api/products/11111111-1111-1111-1111-111111111111
