@@ -120,9 +120,6 @@ builder.Services.AddHybridCache(options =>
 builder.AddJwtAuthentication();
 var app = builder.Build();
 
-// 15.7 part 6: broken on purpose. The Catalog refuses to start in Production.
-if (app.Environment.IsProduction())
-    throw new InvalidOperationException("Broken on purpose (15.7 part 6)");
 app.UseServiceDefaults();                       // ⭐ بدل كود الـ middleware والـ health
 await app.MigrateDatabaseAsync<CatalogDbContext>();   // ⭐ بدل كود الـ migration
 
