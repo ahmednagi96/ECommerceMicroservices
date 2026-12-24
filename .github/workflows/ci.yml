@@ -1,0 +1,124 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    name: Build and test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Get the code
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Install buf
+        uses: bufbuild/buf-action@v1
+        with:
+          setup_only: true
+          version: 1.76.0
+
+      - name: Check gRPC contract (buf breaking)
+        if: github.event_name == 'pull_request'
+        run: |
+          git branch main origin/main
+          buf breaking src/Services/Catalog/Catalog.API/Protos --against '.git#branch=main,subdir=src/Services/Catalog/Catalog.API/Protos'
+
+      - name: Install .NET 10
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Build
+        run: dotnet build ECommerceMicroservices.sln -c Release
+
+      - name: Unit tests
+        run: dotnet test --project tests/Ordering.Domain.UnitTests/Ordering.Domain.UnitTests.csproj -c Release
+
+      - name: Integration tests
+        run: dotnet test --project tests/Ordering.API.IntegrationTests/Ordering.API.IntegrationTests.csproj -c Release
+
+  images:
+    name: Image ${{ matrix.service.name }}
+    needs: build-and-test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      matrix:
+        service:
+          - name: catalog-api
+            dockerfile: src/Services/Catalog/Catalog.API/Dockerfile
+          - name: basket-api
+            dockerfile: src/Services/Basket/Basket.API/Dockerfile
+          - name: ordering-api
+            dockerfile: src/Services/Ordering/Ordering.API/Dockerfile
+          - name: gateway-api
+            dockerfile: src/ApiGateways/Gateway.API/Dockerfile
+          - name: web-bff
+            dockerfile: src/ApiGateways/Web.Bff/Dockerfile
+    steps:
+      - name: Get the code
+        uses: actions/checkout@v7
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push ${{ matrix.service.name }}
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: ${{ matrix.service.dockerfile }}
+          push: true
+          tags: ghcr.io/ahmednagi96/ecommerce-${{ matrix.service.name }}:${{ github.event.pull_request.head.sha || github.sha }}
+
+      - name: Scan ${{ matrix.service.name }} for vulnerabilities
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: ghcr.io/ahmednagi96/ecommerce-${{ matrix.service.name }}:${{ github.event.pull_request.head.sha || github.sha }}
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          exit-code: "1"      
+  
+  deploy:
+    name: Deploy to server
+    needs: images
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    concurrency:
+      group: deploy-shop
+      cancel-in-progress: false
+    env:
+      SERVER: shop-deploy@13.140.223.133
+    steps:
+      - name: Give the robot its SSH key
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
+
+      - name: Deploy this commit
+        run: ssh "$SERVER" "${{ github.sha }}"
+
+      - name: Smoke test from the internet
+        run: |
+          curl -fsS https://shop.ahmed-nagi.pro/health/live
+          curl -fsS https://shop.ahmed-nagi.pro/catalog/api/products/11111111-1111-1111-1111-111111111111

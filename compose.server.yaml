@@ -1,0 +1,17 @@
+services:
+  gateway-api:
+    networks:
+      - ecommerce
+      - edge
+  keycloak:
+    networks:
+      - ecommerce
+      - edge
+  grafana:
+    networks:
+      - ecommerce
+      - edge
+
+networks:
+  edge:
+    external: true
