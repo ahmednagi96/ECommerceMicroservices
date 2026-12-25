@@ -4,3 +4,24 @@ global:
 storage:
   tsdb:
     out_of_order_time_window: 30m   # several services push at slightly different times
+
+scrape_configs:
+  - job_name: health
+    scrape_interval: 15s
+    metrics_path: /probe
+    params:
+      module: [http_2xx]
+    static_configs:
+      - targets:
+          - http://catalog-api:8080/health/ready
+          - http://basket-api:8080/health/ready
+          - http://ordering-api:8080/health/ready
+          - http://gateway-api:8080/health/live
+          - http://web-bff:8080/health/live
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: __param_target
+      - source_labels: [__param_target]
+        target_label: instance
+      - target_label: __address__
+        replacement: blackbox-exporter:9115
