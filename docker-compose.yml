@@ -469,6 +469,23 @@ services:
           cpus: "0.5"
           memory: 512m
 
+  blackbox-exporter:
+    image: prom/blackbox-exporter:v0.28.0@sha256:e753ff9f3fc458d02cca5eddab5a77e1c175eee484a8925ac7d524f04366c2fc
+    container_name: ecommerce-blackbox-exporter
+    hostname: blackbox-exporter
+    restart: unless-stopped
+    networks:
+      - ecommerce
+    command:
+      - --config.file=/etc/blackbox/blackbox.yml
+    volumes:
+      - ./observability/blackbox.yml:/etc/blackbox/blackbox.yml:ro
+    logging: *default-logging
+    deploy:
+      resources:
+        limits:
+          cpus: "0.25"
+          memory: 64m
   otel-collector:
     image: otel/opentelemetry-collector:latest@sha256:5dfb40297a8da893e4e9b6b98d3ddbdd9082f73611170d6381e355e08b235334
     container_name: ecommerce-otel-collector
