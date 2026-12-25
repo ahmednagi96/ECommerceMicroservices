@@ -20,6 +20,11 @@ spec:
           env:
             - name: ASPNETCORE_ENVIRONMENT
               value: Docker
+          readinessProbe:
+            httpGet:
+              path: /health/live
+              port: 8080
+            periodSeconds: 2      
           resources:
             limits:
               memory: 256Mi
