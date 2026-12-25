@@ -18,6 +18,7 @@ scrape_configs:
           - http://ordering-api:8080/health/ready
           - http://gateway-api:8080/health/live
           - http://web-bff:8080/health/live
+          - http://keycloak:9000/health/ready
     relabel_configs:
       - source_labels: [__address__]
         target_label: __param_target
@@ -25,3 +26,25 @@ scrape_configs:
         target_label: instance
       - target_label: __address__
         replacement: blackbox-exporter:9115
+
+  - job_name: infra
+    scrape_interval: 15s
+    metrics_path: /probe
+    params:
+      module: [tcp_connect]
+    static_configs:
+      - targets:
+          - rabbitmq:5672
+          - redis:6379
+          - catalog-db:1433
+          - basket-db:1433
+          - ordering-db:1433
+          - keycloak-db:5432
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: __param_target
+      - source_labels: [__param_target]
+        target_label: instance
+      - target_label: __address__
+        replacement: blackbox-exporter:9115
+

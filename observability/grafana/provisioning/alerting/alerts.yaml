@@ -35,7 +35,7 @@ groups:
             datasourceUid: prometheus
             model:
               refId: A
-              expr: probe_success{job="health"}
+              expr: probe_success
               instant: true
           - refId: B
             datasourceUid: __expr__
