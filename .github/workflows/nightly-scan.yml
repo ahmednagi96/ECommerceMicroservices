@@ -1,0 +1,27 @@
+name: Nightly image scan
+
+on:
+  schedule:
+    - cron: "17 3 * * *"   # every day at 03:17 UTC (07:17 in Dubai)
+  workflow_dispatch:        # plus a "Run workflow" button for testing
+
+permissions:
+  contents: read
+
+jobs:
+  scan:
+    name: Scan ${{ matrix.service }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        service: [catalog-api, basket-api, ordering-api, gateway-api, web-bff]
+    steps:
+      - name: Scan the image that main deployed
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: ghcr.io/ahmednagi96/ecommerce-${{ matrix.service }}:${{ github.sha }}
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          exit-code: "1"
