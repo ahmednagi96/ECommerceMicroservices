@@ -1,3 +1,5 @@
+# Learning only (module 15.9). The real server runs docker-compose.yml.
+# Try it: kind create cluster --name shop && kubectl apply -f k8s/gateway.yaml
 apiVersion: apps/v1
 kind: Deployment
 metadata:
