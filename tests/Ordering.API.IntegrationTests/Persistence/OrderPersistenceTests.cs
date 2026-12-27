@@ -71,4 +71,30 @@ public class OrderPersistenceTests(OrderingApiFactory factory)
 
         await Assert.ThrowsAsync<DbUpdateException>(() => repo.SaveChangesAsync(ct));
     }
+
+
+    [Fact]
+    public async Task TwoWritersOnTheSameOrder_SecondSaveIsRejected()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var order = await factory.SeedOrderAsync("user-race");
+
+        using var sagaScope = factory.Services.CreateScope();
+        using var customerScope = factory.Services.CreateScope();
+        var sagaRepo = sagaScope.ServiceProvider.GetRequiredService<IOrderRepository>();
+        var customerRepo = customerScope.ServiceProvider.GetRequiredService<IOrderRepository>();
+
+        // Both read the order while it is Pending
+        var seenBySaga = await sagaRepo.GetByIdAsync(order.Id, ct);
+        var seenByCustomer = await customerRepo.GetByIdAsync(order.Id, ct);
+
+        // The saga saves first
+        seenBySaga!.Confirm();
+        await sagaRepo.SaveChangesAsync(ct);
+
+        // The customer saves an old copy: must fail
+        seenByCustomer!.Cancel();
+        await Assert.ThrowsAsync<DbUpdateConcurrencyException>(
+            () => customerRepo.SaveChangesAsync(ct));
+    }
 }

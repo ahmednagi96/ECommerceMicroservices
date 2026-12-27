@@ -16,6 +16,9 @@ public class OrderConfiguration : IEntityTypeConfiguration<Order>
         builder.Property(o => o.Id)
             .HasConversion(id => id.Value, value => new OrderId(value));
 
+        // 16.1: reject a save based on an old copy of the order
+        builder.Property<byte[]>("RowVersion").IsRowVersion();    
+
         // 7) One order per checkout (idempotency safety net)
         builder.HasIndex(o => o.CheckoutId).IsUnique();    
 
