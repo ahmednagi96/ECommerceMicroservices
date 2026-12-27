@@ -8,6 +8,7 @@ using BuildingBlocks.Authentication;
 using Ordering.Infrastructure.Data;
 using Wolverine.EntityFrameworkCore;
 using BuildingBlocks.Contracts.Catalog;
+using Microsoft.EntityFrameworkCore;
 
 namespace Ordering.API.Controllers;
 
@@ -54,8 +55,17 @@ public class OrdersController(IOrderRepository orderRepository, ILogger<OrdersCo
             await outbox.PublishAsync(new ReleaseStockCommand(order.Id.Value));
 
         // ONE transaction: cancelled order + outbox row, THEN send to RabbitMQ
-        await outbox.SaveChangesAndFlushMessagesAsync(cancellationToken);
-        return NoContent();
+        try
+        {
+            await outbox.SaveChangesAndFlushMessagesAsync(cancellationToken);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            return Problem(
+                statusCode: StatusCodes.Status409Conflict,
+                title: "Order changed",
+                detail: "The order was updated a moment ago. Refresh and try again.");
+        }        return NoContent();
     }
     private bool CanAccess(Order order) =>
     User.IsInRole(AppRoles.Admin) || order.BuyerId == User.GetRequiredUserId();
