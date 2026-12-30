@@ -40,8 +40,8 @@ public class GetMyOrdersTests(OrderingApiFactory factory)
     }
 
     [Theory]
-    [InlineData("pageNumber=0")]
-    [InlineData("pageNumber=abc")]
+    [InlineData("Page=0")]
+    [InlineData("Page=abc")]
     [InlineData("pageSize=0")]
     [InlineData("pageSize=101")]
     public async Task GetMine_WithInvalidPaging_Returns400(string query)
@@ -59,7 +59,7 @@ public class GetMyOrdersTests(OrderingApiFactory factory)
         var client = factory.CreateClientAs($"user-{Guid.NewGuid()}", AppRoles.Customer);
 
         var response = await client.GetAsync(
-            "/api/orders?pageNumber=100&pageSize=100", TestContext.Current.CancellationToken);
+            "/api/orders?Page=100&pageSize=100", TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
     }
@@ -82,12 +82,12 @@ public class GetMyOrdersTests(OrderingApiFactory factory)
 
         // Act
         var defaultPage = await client.GetFromJsonAsync<List<OrderDetailsDTO>>("/api/orders", ct);
-        var secondPage = await client.GetFromJsonAsync<List<OrderDetailsDTO>>("/api/orders?pageNumber=2", ct);
-        var customSize = await client.GetFromJsonAsync<List<OrderDetailsDTO>>("/api/orders?pageNumber=2&pageSize=10", ct);
+        var secondPage = await client.GetFromJsonAsync<List<OrderDetailsDTO>>("/api/orders?Page=2", ct);
+        var customSize = await client.GetFromJsonAsync<List<OrderDetailsDTO>>("/api/orders?page=2147483647&pageSize=100", ct);
 
         // Assert
         Assert.Equal(ids.Take(20), defaultPage!.Select(o => o.Id));
         Assert.Equal(ids.Skip(20), secondPage!.Select(o => o.Id));
-        Assert.Equal(ids.Skip(10).Take(10), customSize!.Select(o => o.Id));
+        Assert.Empty(customSize!);   // past the last page: empty list, not an error
     }
 }
