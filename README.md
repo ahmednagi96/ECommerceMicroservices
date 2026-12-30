@@ -1,83 +1,164 @@
-ما قمت بتجربته سابقاً في Laravel عبر المكتبات الجاهزة (مثل laravel-modules) يُسمى غالباً في هندسة البرمجيات Modular Monolith؛ أي تقسيم الكود إلى مجلدات وموديولات منفصلة للتنظيم، لكنها في النهاية تعمل داخل نفس السيرفر، وبنفس الكود المصدري، وتتصل بنفس قاعدة البيانات.
+# ECommerce Microservices
 
-في معمارية Microservices الحقيقية في ASP.NET Core، نحن لا نقسم مجلدات داخل مشروع واحد، بل نبني برامج مستقلة تماماً، كل برنامج له السيرفر الخاص به، وقاعدة البيانات الخاصة به، ولا يعرف أي شيء عن الكود الداخلي للبرنامج الآخر.
+An online shop backend built with **ASP.NET Core (.NET 10)** as a set of small services.
+A customer fills a basket, checks out, and the order is confirmed or cancelled depending on the stock, even when a service or the message broker is down for a while.
 
-1. الفرق الجوهري بين Monolith و Microservices
-لفهم النقلة المعمارية التي سنطبقها بالكود، انظر كيف يختلف النظامان في 4 نقاط حاسمة:
+I built it to learn microservices in practice: messaging, sagas, identity, observability, testing, and deployment to a real server.
 
-وجه المقارنة	النظام الموحد (Monolith)	الخدمات المصغرة (Microservices)
-قاعدة البيانات	قاعدة بيانات واحدة ضخمة تضم كل الجداول (Users, Products, Orders) وتعتمد على العلاقات المباشرة (JOIN و Foreign Keys).	Database per Service: كل خدمة تمتلك قاعدة بيانات معزولة تماماً، وممنوع اتصال خدمة بقاعدة بيانات خدمة أخرى.
-نشر التعديلات (Deployment)	لو عدلت سطراً واحداً في كود الفواتير، يجب عليك إعادة رفع وتشغيل النظام بالكامل.	ترفع وتحدث خدمة الفواتير وحدها في ثوانٍ بينما باقي الموقع يعمل دون أن يشعر أحد.
-التوسع (Scaling)	لو زاد الضغط على سلة المشتريات فقط في الجمعة البيضاء، تضطر لاستئجار سيرفر عملاق للنظام كله بتكلفة باهظة.	تنسخ خدمة السلة وحدها إلى 5 حاويات صغيرة (Containers) وتترك باقي الخدمات كما هي بأقل تكلفة.
-تأثير الأعطال (Fault Isolation)	خطأ قاتل (Memory Leak) في قسم التقييمات يُسقط الموقع بالكامل.	لو سقطت خدمة التقييمات، يختفي جزء التقييمات من الشاشة فقط، ويستمر العميل في الشراء والدفع بشكل طبيعي.
-2. الفخ الأكبر: كيف نقسم النظام بشكل صحيح؟ (DDD & Bounded Contexts)
-أكبر خطأ يقع فيه المبرمجون عند بداية تعلم الـ Microservices هو التقسيم على أساس الجداول؛ فيصنع خدمة للـ Products، وخدمة للـ Categories، وخدمة للـ Brands. النتيجة؟ لكي يعرض صفحة واحدة، يضطر لإرسال 10 طلبات شبكة بطيئة بين السيرفرات، فيتحول النظام إلى كابوس بطيء يُعرف باسم Distributed Monolith.
+## Architecture
 
-الحل العبقري الذي وضعه خبراء الهندسة البرمجية هو Domain-Driven Design (DDD) وتحديداً مفهوم اسمه Bounded Context (السياق المحدود).
+```mermaid
+flowchart LR
+    client[Client] --> caddy[Caddy - HTTPS]
+    caddy --> gateway[API Gateway - YARP]
+    client -. login .-> keycloak[Keycloak]
+    gateway --> catalog[Catalog API]
+    gateway --> basket[Basket API]
+    gateway --> ordering[Ordering API]
+    gateway --> bff[Web BFF]
+    bff --> ordering
+    bff --> catalog
+    basket -- gRPC --> catalog
+    basket <--> mq[(RabbitMQ)]
+    ordering <--> mq
+    catalog <--> mq
+    catalog --> catalogdb[(Catalog DB)]
+    catalog --> redis[(Redis)]
+    basket --> basketdb[(Basket DB)]
+    ordering --> orderingdb[(Ordering DB)]
+```
 
-ما هو الـ Bounded Context ببساطة؟
-تخيل شركة أمازون في الواقع؛ هي مقسمة إلى إدارات مستقلة:
+| Service | Responsibility |
+| --- | --- |
+| Catalog | Products, prices and stock |
+| Basket | The customer's basket and checkout |
+| Ordering | Orders, modelled with DDD, and the order saga |
+| Web BFF | Joins orders with product details for the "my orders" page |
+| API Gateway | Routing, token validation, rate limiting, CORS |
 
-إدارة المعرض والتسويق (Catalog)
+Each service owns its database. No service reads another service's tables.
 
-إدارة عربة التسوق (Basket)
+## What happens at checkout
 
-إدارة الحسابات والطلبات (Ordering)
+```mermaid
+sequenceDiagram
+    participant C as Customer
+    participant B as Basket
+    participant K as Catalog
+    participant O as Ordering
+    C->>B: Checkout
+    B->>K: Get current prices (gRPC)
+    B-->>C: 202 Accepted
+    B-)O: BasketCheckedOut (event)
+    O->>O: Create Pending order and start the saga
+    O-)K: ReserveStock (command)
+    alt Stock is available
+        K-)O: StockReserved
+        O->>O: Order Confirmed
+    else Not enough stock
+        K-)O: StockReservationFailed
+        O->>O: Order Cancelled
+    else No reply within 2 minutes
+        O->>O: Order Cancelled
+    end
+```
 
-إدارة المخازن والشحن (Shipping)
+## Problems this project solves
 
-السحر في مفهوم Bounded Context يقول: نفس الكلمة ("المنتج - Product") لها معنى مختلف تماماً عند كل إدارة، وكل إدارة لا تهتم إلا بالبيانات التي تخص شغلها فقط!
+| Problem | Solution |
+| --- | --- |
+| The data is saved but the message is lost | Transactional Outbox |
+| The same message arrives twice | Inbox, plus idempotent handlers and a unique index on the checkout id |
+| One order spans several databases | Saga with compensation (`ReleaseStock`) and a timeout |
+| A price changes after the item is in the basket | Price events with a version, and a price check at checkout |
+| A cancel and a confirm hit the same order together | Optimistic concurrency with `rowversion` |
+| A customer guesses another customer's order id | Ownership check that returns the same 404 as a missing order |
 
-انظر كيف نرى "المنتج" داخل كل Microservice في مشروعنا القادم:
+## Tech stack
 
-في سياق المعرض (Catalog.API):
-"المنتج" هنا هدفه إغراء المشتري. لذا جدول المنتجات يحتوي على: (الاسم، الوصف التفصيلي، الصور عالية الجودة، التصنيف، السعر الحالي). هل يهتم المعرض بوزن الكرتونة أو رقم الرف في المخزن؟ لا!
+- **Services:** ASP.NET Core, EF Core, SQL Server, gRPC, YARP
+- **Messaging:** RabbitMQ with Wolverine
+- **Caching:** HybridCache with Redis
+- **Identity:** Keycloak, JWT, roles
+- **Observability:** OpenTelemetry, Prometheus, Grafana, Aspire Dashboard, alerts to Discord
+- **Testing:** xUnit v3, Testcontainers, message contract tests, `buf` for gRPC contracts
+- **Delivery:** GitHub Actions, GHCR, Trivy, Docker Compose, automatic rollback on a failed deploy
 
-في سياق السلة (Basket.API):
-"المنتج" هنا مجرد عنصر مؤقت اختاره العميل. السلة لا تحفظ وصف المنتج ولا مقاساته، بل تحفظ فقط: (ProductId, ProductName, UnitPrice, Quantity).
+## Run it locally
 
-في سياق الطلبات والفواتير (Ordering.API):
-"المنتج" هنا بند مالي قانوني في فاتورة. يهتم فقط بـ: (ProductId, PriceAtPurchase أي السعر لحظة الشراء حتى لو تغير سعره في المعرض غداً، وقيمة الضريبة).
+You need Docker with Compose. The full stack uses about 4 GB of memory.
 
-في سياق الشحن (Shipping.API):
-لا يهمه اسم المنتج ولا صورته ولا سعره! "المنتج" بالنسبة له هو: (ProductId, الوزن بالكيلوجرام، الطول والعرض، قابل للكسر أم لا، وعنوان المستودع).
+**1. Create the settings files:**
 
-القاعدة الذهبية: كل Bounded Context (سياق عمل مستقل) يتحول في الكود إلى Microservice مستقلة لها قاعدة بياناتها التي تحتوي فقط على الأعمدة التي تهمها!
+```bash
+for f in rabbitmq keycloak grafana; do cp $f.env.example $f.env; done
+for s in Catalog Basket Ordering; do cp src/Services/$s/.env.example src/Services/$s/.env; done
+```
 
-3. القوانين الثلاثة الصارمة في الكود (ASP.NET Core)
-عندما نفتح Visual Studio لنبرمج هذه المفاهيم، سنلتزم بثلاثة قوانين لا تُكسر أبداً:
+**2. Edit them:**
 
-وداعاً للـ JOIN والـ Foreign Keys العابرة للخدمات:
-في Ordering.API، جدول تفاصيل الطلب (OrderItems) سيحتوي على خاصية public Guid ProductId { get; set; } كرقم عادي فقط، بدون أي علاقة Navigation Property أو ForeignKey مع جدول المنتجات؛ لأن جدول المنتجات أصلاً موجود في سيرفر آخر وقاعدة بيانات أخرى تابعة لـ Catalog.API.
+| File | What to set |
+| --- | --- |
+| `src/Services/*/.env` | `DB_NAME` (`CatalogDb`, `BasketDb`, `OrderingDb`), `DB_USER=sa`, a strong `DB_PASSWORD`, and the RabbitMQ user and password |
+| `rabbitmq.env` | The same RabbitMQ user and password |
+| `keycloak.env` | `POSTGRES_PASSWORD` and `KC_DB_PASSWORD` must be the same value |
+| `grafana.env` | Admin user and password, and `GF_SERVER_ROOT_URL=http://localhost:3001` |
 
-لكل خدمة التكنولوجيا الأنسب لها (Polyglot Persistence):
-لأن كل خدمة معزولة، لست مجبراً على استخدام SQL Server في كل مكان!
+**3. Start everything:**
 
-خدمة Catalog.API تحتاج قراءة وكتابة مرنة 
-←
- نستخدم لها PostgreSQL أو MongoDB.
+```bash
+docker compose up -d --build
+docker compose ps
+```
 
-خدمة Basket.API تحتاج سرعة خارقة لأن العميل يضيف ويحذف كل ثانية 
-←
- نستخدم لها Redis (تخزين في الرامات مباشرة).
+| What | Address |
+| --- | --- |
+| API Gateway | http://localhost:5100 |
+| Keycloak | http://localhost:8180 |
+| Traces and logs (Aspire Dashboard) | http://localhost:18888 |
+| Grafana | http://localhost:3001 |
+| RabbitMQ | http://localhost:15672 |
 
-خدمة Ordering.API تحتاج معاملات مالية دقيقة وعلاقات صارمة 
-←
- نستخدم لها SQL Server.
+The Keycloak realm and its test users are imported from `keycloak/ecommerce-realm.json`. There is no endpoint to create products yet, so add a few rows to the `Products` table first.
 
-التكرار المقصود للبيانات (Data Duplication is OK):
-لا بأس أبداً أن يكون ProductName مكتوباً في قاعدة بيانات Catalog، ومنسوخاً أيضاً داخل فاتورة العميل في قاعدة بيانات Ordering. هذا التكرار البسيط يمنحك سرعة رهيبة؛ فعندما يفتح العميل صفحة "طلباتي السابقة"، تجلب Ordering.API الفاتورة كاملة من قاعدتها فوراً دون الحاجة للاتصال بخدمة Catalog.API وسؤالها عن اسم المنتج!
+## Run the tests
 
-4. مخطط مشروعنا العملي (الهيكل الذي سنبنيه معاً)
-بناءً على تحليل الـ Bounded Contexts، هذا هو تصميم المتجر الإلكتروني المصغر الذي سنبدأ في بنائه خطوة بخطوة:
+```bash
+dotnet test --project tests/Ordering.Domain.UnitTests/Ordering.Domain.UnitTests.csproj
+dotnet test --project tests/Ordering.API.IntegrationTests/Ordering.API.IntegrationTests.csproj
+```
 
-Catalog.API: مسؤولة عن عرض المنتجات والبحث فيها (قاعدة بياناتها: PostgreSQL).
+The integration tests start a real SQL Server in Docker.
 
-Basket.API: مسؤولة عن سلة المشتريات المؤقتة للعميل (قاعدة بياناتها: Redis).
+## Delivery
 
-Discount.gRPC: خدمة صغيرة وسريعة جداً مسؤولة فقط عن حساب كوبونات الخصم (قاعدة بياناتها: SQLite / PostgreSQL).
+Every pull request runs the gRPC contract check, the build, the tests, and a vulnerability scan of the five images. A merge to `main` deploys to a single Linux server. If a service does not become healthy, the server goes back to the previous version.
 
-Ordering.API: مسؤولة عن تسجيل الطلبات النهائية وإصدار الفواتير (قاعدة بياناتها: SQL Server).
+Live check: https://shop.ahmed-nagi.pro/health/live
 
-لاختبار مدى استيعابك لفكرة الـ Bounded Context قبل أن ننتقل للخطوة التالية: لو أردنا إضافة ميزة "تقييمات وتعليقات العملاء على المنتجات (Reviews & Ratings)"، هل الأفضل وضعها داخل 
-بقوم عمليه تجربه للنشر حالا !
+## Known limits
+
+- No frontend and no payment service yet.
+- Automated tests cover Ordering only.
+- The five images are deployed together, so services are not released independently.
+- The gateway keeps rate limit counters in memory, so it runs as a single instance.
+- Services connect to SQL Server as `sa`. A real system needs one limited user per service.
+
+For a small team starting a new shop, I would begin with a modular monolith and split out a service only when it needs to scale or be released on its own.
+
+## Design decisions
+
+The reasons behind each choice are written down as ADRs (in Arabic):
+
+- [ADR-003: Messaging library](docs/adr/ADR-003-messaging-library.md)
+- [ADR-004: Reliable messaging](docs/adr/ADR-004-reliable-messaging.md)
+- [ADR-005: Data across services](docs/adr/ADR-005-data-across-services.md)
+- [ADR-006: API Gateway and BFF](docs/adr/ADR-006-api-gateway-and-bff.md)
+- [ADR-007: Identity with Keycloak and JWT](docs/adr/ADR-007-identity-keycloak-jwt.md)
+- [ADR-008: Saga orchestration](docs/adr/ADR-008-saga-orchestration.md)
+- [ADR-009: gRPC between Basket and Catalog](docs/adr/ADR-009-grpc-basket-catalog.md)
+- [ADR-010: Observability](docs/adr/ADR-010-observability.md)
+- [ADR-011: Testing](docs/adr/ADR-011-testing.md)
+- [ADR-012: CI/CD and hosting](docs/adr/ADR-012-cicd-and-hosting.md)
+
+Study notes for each topic are in [docs/notes](docs/notes) (in Arabic).
