@@ -5,6 +5,7 @@ using Ordering.Domain.Exceptions;
 using Ordering.Domain.Orders;
 using Ordering.Domain.ValueObjects;
 using BuildingBlocks.Authentication;
+using BuildingBlocks.Pagination;
 using Ordering.Infrastructure.Data;
 using Wolverine.EntityFrameworkCore;
 using BuildingBlocks.Contracts.Catalog;
@@ -71,15 +72,16 @@ public class OrdersController(IOrderRepository orderRepository, ILogger<OrdersCo
     User.IsInRole(AppRoles.Admin) || order.BuyerId == User.GetRequiredUserId();
 
 
-    // GET api/orders  (buyerId comes from the token's "sub" claim)
+    // GET api/orders?page=1&pageSize=20  (newest first; buyerId comes from the token's "sub" claim)
     [Authorize]
     [HttpGet]
     [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
-    public async Task<IActionResult> GetMine(CancellationToken cancellationToken)
+    public async Task<IActionResult> GetMine([FromQuery] PageRequest paging, CancellationToken cancellationToken)
     {
         var buyerId = User.GetRequiredUserId();
-        var orders = await OrderQueries.GetByBuyerAsync(buyerId, cancellationToken);
+        var orders = await OrderQueries.GetByBuyerAsync(buyerId, paging, cancellationToken);
         return Ok(orders);
     }
 }
