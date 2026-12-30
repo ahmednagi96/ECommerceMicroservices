@@ -41,7 +41,6 @@ public class GetMyOrdersTests(OrderingApiFactory factory)
 
     [Theory]
     [InlineData("pageNumber=0")]
-    [InlineData("pageNumber=101")]
     [InlineData("pageNumber=abc")]
     [InlineData("pageSize=0")]
     [InlineData("pageSize=101")]

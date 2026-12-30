@@ -72,7 +72,7 @@ public class OrdersController(IOrderRepository orderRepository, ILogger<OrdersCo
     User.IsInRole(AppRoles.Admin) || order.BuyerId == User.GetRequiredUserId();
 
 
-    // GET api/orders?pageNumber=1&pageSize=20  (newest first; buyerId comes from the token's "sub" claim)
+    // GET api/orders?page=1&pageSize=20  (newest first; buyerId comes from the token's "sub" claim)
     [Authorize]
     [HttpGet]
     [ProducesResponseType(StatusCodes.Status200OK)]
